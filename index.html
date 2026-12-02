@@ -130,6 +130,18 @@ details.corte summary span{font-size:14px;text-align:right}
 .row2{display:flex;gap:8px}.row2 .btn{flex:1}
 .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink)}
 .btn.go{background:var(--ok)}
+.dls{display:grid;gap:10px;padding:10px}
+.dlr{border:2px solid #cfcbbf;border-radius:12px;overflow:hidden;background:#faf9f5}
+.dlr-sel{border-color:var(--ink);box-shadow:0 0 0 3px var(--y)}
+.dlr-ok{border-color:var(--ok)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px 9px 12px;background:#ebe8e0}
+.dlr-ok .dh{background:#d6f0df}
+.dh b{display:block;font:700 19px/1.15 'Barlow Condensed';overflow-wrap:anywhere}
+.dh span{font-size:13px;color:var(--muted)}
+.dsel{flex:none;min-height:44px;padding:0 12px;border-radius:8px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:700 16px 'Barlow Condensed';cursor:pointer}
+.dsel[aria-pressed=true]{background:var(--ink);color:var(--y)}
+.dsel:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.dlr .ord{border-left-width:4px}
 </style>
 </head>
 <body>
@@ -181,7 +193,7 @@ details.corte summary span{font-size:14px;text-align:right}
   <div class="fld"><label class="lb" for="lp">PIN</label><input id="lp" type="password" inputmode="numeric" autocomplete="current-password" required></div>
   <button class="btn wide" type="submit" id="lb">Entrar</button>
   <div class="msg bad" id="lm" role="alert"></div>
-  <p class="meta">Entras una vez por turno; la sesión dura 12 horas en este equipo.</p>
+  <p class="meta">Entras al instante; tu sesión dura 12 horas en este equipo.</p>
  </form>
 
  <!-- APP -->
@@ -222,6 +234,7 @@ const API='https://script.google.com/macros/s/AKfycbyIL7Qt_C1nAop1XMiCwQuJbudco_
 const SHEET='18dz12LUesqjT-_94LFeSSXWP3LkLuUSFFxwCXMicbgM';
 const TABS={ALMEX:'Entregas Almex',TERNOR:'Entregas Ternor'};
 const REG_TAB='Recepcion Transporte';
+const ACC_TAB='Acceso Recepcion';
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -233,7 +246,7 @@ const trName=t=>t==='ALMEX'?'Almex':'Ternor';
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 let ses=LS.get('recep_ses',null),orders=[],taken={},sel={},cola=[],hechas={},enviando=false;
-if(ses&&!(ses.exp>Date.now()))ses=null;
+if(ses&&!(ses.token&&ses.exp>Date.now()))ses=null;
 
 /* ---------- Servidor (solo login y guardar) ---------- */
 async function api(p,ms=90000){
@@ -280,18 +293,33 @@ async function leerTomadas(){
  }catch(e){return {}}
 }
 
-/* ---------- Login ---------- */
-function showLogin(msg){$('lf').hidden=false;$('app').hidden=true;$('reload').hidden=true;$('lm').textContent=msg||'';setTimeout(()=>$('lu').focus(),50)}
+/* ---------- Login: entra al instante, el PIN se verifica en segundo plano ---------- */
+let pinPend=null;
+function showLogin(msg){$('lf').hidden=false;$('app').hidden=true;$('reload').hidden=true;$('lm').textContent=msg||'';$('lb').disabled=false;$('lb').textContent='Entrar';setTimeout(()=>$('lu').focus(),50)}
 $('lf').addEventListener('submit',async e=>{
- e.preventDefault();$('lm').textContent='';$('lb').disabled=true;$('lb').textContent='Validando… (solo al inicio del turno)';
- try{const r=await api({action:'login',usuario:$('lu').value.trim().toUpperCase(),pin:$('lp').value.trim()});
-  if(!r.ok)throw new Error(r.error||'No se pudo entrar');
-  ses={token:r.token,usuario:r.usuario,nombre:r.nombre,tr:r.tr,exp:r.exp};LS.set('recep_ses',ses);
-  $('lp').value='';startApp();
- }catch(err){$('lm').textContent=err.message}
- $('lb').disabled=false;$('lb').textContent='Entrar';
+ e.preventDefault();$('lm').textContent='';
+ const u=$('lu').value.trim().toUpperCase(),pin=$('lp').value.trim();if(!u||!pin)return;
+ $('lb').disabled=true;$('lb').textContent='Entrando…';
+ try{const tb=await gviz(ACC_TAB,15000),ix=idx(tb);
+  if(!tb.cols.some(c=>norm(c.label)==='USUARIO'))throw new Error('Falta la lista de acceso: corre "probar" en Apps Script.');
+  const I={u:ix('USUARIO',0),n:ix('NOMBRE',1),t:ix('TRANSPORTE',2)};
+  const row=(tb.rows||[]).map(r=>r.c||[]).find(c=>norm(cell(c[I.u]))===norm(u));
+  if(!row)throw new Error('Usuario no encontrado');
+  const tr=norm(cell(row[I.t]));if(!TABS[tr])throw new Error('El usuario no tiene transporte Almex o Ternor');
+  ses={usuario:u,nombre:String(cell(row[I.n])||u),tr,token:null};pinPend=pin;$('lp').value='';
+  startApp();verificarPin();
+ }catch(err){$('lm').textContent=err.message;$('lb').disabled=false;$('lb').textContent='Entrar'}
 });
-$('out').onclick=()=>{if(cola.length){$('msg').className='msg bad';$('msg').textContent=`Espera a que se guarden ${cola.length} órdenes antes de salir.`;enviar();return}ses=null;sel={};LS.del('recep_ses');showLogin()};
+async function verificarPin(){
+ if(!ses||ses.token||!pinPend)return;
+ try{const r=await api({action:'login',usuario:ses.usuario,pin:pinPend},180000);
+  if(!ses)return;
+  if(!r.ok){pinPend=null;const m=r.error||'PIN incorrecto';ses=null;cola=[];LS.del('recep_ses');showLogin(m);return}
+  ses.token=r.token;ses.exp=r.exp;pinPend=null;LS.set('recep_ses',ses);
+  $('st').textContent='Acceso verificado · '+hhmm();enviar();
+ }catch(err){setTimeout(verificarPin,10000)}
+}
+$('out').onclick=()=>{if(cola.length&&ses.token){$('msg').className='msg bad';$('msg').textContent=`Espera a que se guarden ${cola.length} órdenes antes de salir.`;enviar();return}ses=null;pinPend=null;sel={};LS.del('recep_ses');showLogin()};
 
 /* ---------- App ---------- */
 const colaKey=()=>'recep_cola_'+ses.usuario+'_'+hoyKey();
@@ -322,24 +350,38 @@ function draw(){
  const ns=Object.keys(sel).length,bs=Object.keys(sel).reduce((a,k)=>a+(orders.find(o=>o.dem===k)?.bultos||0),0);
  $('kO').textContent=pend.length;$('kS').textContent=ns;$('kM').textContent=mine.length;
  $('bar').style.width=orders.length?((orders.length-pend.length)/orders.length*100)+'%':'0';
- $('go').disabled=!ns;$('go').textContent=ns?`Levantar ${ns} orden${ns>1?'es':''} · ${bs} bultos`:'Selecciona órdenes';
+ $('go').disabled=!ns;$('go').textContent=ns?`Levantar ${ns} ${ns>1?'órdenes':'orden'} · ${bs} bultos`:'Selecciona órdenes';
  if(!orders.length){$('list').innerHTML=`<div class="empty"><b>Sin órdenes de ${esc(trName(ses.tr))} hoy</b>Todavía no hay órdenes con fecha de hoy en Entregas ${esc(trName(ses.tr))}.</div>`;return}
  const G={};orders.forEach(o=>(G[o.corte]=G[o.corte]||[]).push(o));
- $('list').innerHTML=Object.keys(G).sort((a,b)=>(parseFloat(a)||99)-(parseFloat(b)||99)).map(k=>{
-  const L=G[k].sort((a,b)=>a.n-b.n),p=L.filter(o=>!estado(o)),b=L.reduce((a,o)=>a+o.bultos,0);
-  return `<details class="corte${p.length?'':' done-c'}" ${p.length?'open':''}><summary><b>Corte ${esc(k)}</b><span>${L.length-p.length}/${L.length} levantadas · ${b} bultos</span></summary>
-  ${p.length?`<div class="allc"><button type="button" data-all="${esc(k)}">${p.every(o=>sel[o.dem])?'Quitar selección del corte':'Seleccionar todo el corte'}</button></div>`:''}
-  ${L.map(o=>{const t=estado(o),s=sel[o.dem];
+ grupos=[];
+ const fila=o=>{const t=estado(o),s=sel[o.dem];
    return `<div class="ord ${t?'tak'+(t.mio?' mine':''):(s?'sel':'')}" id="o_${esc(o.dem)}" data-d="${esc(o.dem)}">
-   <div><div class="d">${esc(o.dem)}</div><div class="s">DN <em>${esc(o.dn)}</em></div><div class="s">${esc(o.dealer||'Dealer sin capturar')}</div></div>
+   <div><div class="d">${esc(o.dem)}</div><div class="s">DN <em>${esc(o.dn)}</em></div></div>
    <div class="act"><div class="doc"><b>${o.bultos}</b><small>doc</small></div>
    ${t?`<span class="tag">${t.mio?(t.pend?'Tú ⏳':'Tú ✓'):esc(t.nombre)} ${esc(t.hora||'')}</span>`:
    `${s?`<input type="number" inputmode="numeric" min="0" aria-label="Bultos físicos de ${esc(o.dem)}" data-f="${esc(o.dem)}" value="${esc(s.fis)}" placeholder="${o.bultos}">`:''}
-   <button class="sb" type="button" aria-pressed="${!!s}" aria-label="Seleccionar ${esc(o.dem)}">${s?'✓':'+'}</button>`}</div></div>`}).join('')}</details>`}).join('');
+   <button class="sb" type="button" aria-pressed="${!!s}" aria-label="Seleccionar ${esc(o.dem)}">${s?'✓':'+'}</button>`}</div></div>`};
+ $('list').innerHTML=Object.keys(G).sort((a,b)=>(parseFloat(a)||99)-(parseFloat(b)||99)).map(k=>{
+  const L=G[k].sort((a,b)=>a.n-b.n),p=L.filter(o=>!estado(o)),b=L.reduce((a,o)=>a+o.bultos,0);
+  // Agrupa por dealer y los ordena alfabéticamente (sin importar mayúsculas ni acentos)
+  const D=[];L.forEach(o=>{const n=o.dealer||'Dealer sin capturar';let g=D.find(x=>x.n.localeCompare(n,'es',{sensitivity:'base'})===0);if(!g)D.push(g={n,o:[]});g.o.push(o)});
+  D.sort((a,b)=>a.n.localeCompare(b.n,'es',{sensitivity:'base',numeric:true}));
+  return `<details class="corte${p.length?'':' done-c'}" ${p.length?'open':''}><summary><b>Corte ${esc(k)}</b><span>${L.length-p.length}/${L.length} levantadas · ${b} bultos · ${D.length} dealer${D.length>1?'s':''}</span></summary>
+  ${p.length?`<div class="allc"><button type="button" data-all="${esc(k)}">${p.every(o=>sel[o.dem])?'Quitar selección del corte':'Seleccionar todo el corte'}</button></div>`:''}
+  <div class="dls">${D.map(g=>{
+   const gi=grupos.push(g.o.map(o=>o.dem))-1,lib=g.o.filter(o=>!estado(o)),todas=lib.length&&lib.every(o=>sel[o.dem]);
+   const bd=g.o.reduce((a,o)=>a+o.bultos,0),hechas=g.o.length-lib.length,ns=lib.filter(o=>sel[o.dem]).length;
+   return `<section class="dlr${!lib.length?' dlr-ok':todas?' dlr-sel':''}">
+    <div class="dh"><div><b>${esc(g.n)}</b><span>${g.o.length} ${g.o.length>1?'órdenes':'orden'} · ${bd} bultos${hechas?` · ${hechas} levantada${hechas>1?'s':''}`:''}${ns&&!todas?` · ${ns} seleccionada${ns>1?'s':''}`:''}</span></div>
+    ${lib.length?`<button type="button" class="dsel" data-g="${gi}" aria-pressed="${!!todas}">${todas?'✓ Todo':'+ Todo'}</button>`:'<span class="tag">Completo</span>'}</div>
+    ${g.o.map(fila).join('')}</section>`}).join('')}</div></details>`}).join('');
 }
+let grupos=[];
 function toggle(dem,on){const o=orders.find(x=>x.dem===dem);if(!o||estado(o))return;if(on??!sel[dem])sel[dem]=sel[dem]||{fis:''};else delete sel[dem]}
 $('list').addEventListener('click',e=>{
  if(e.target.closest('input'))return;
+ const g=e.target.closest('[data-g]');
+ if(g){const L=(grupos[+g.dataset.g]||[]).map(d=>orders.find(o=>o.dem===d)).filter(o=>o&&!estado(o)),all=L.every(o=>sel[o.dem]);L.forEach(o=>toggle(o.dem,!all));draw();return}
  const a=e.target.closest('[data-all]');
  if(a){const L=orders.filter(o=>o.corte===a.dataset.all&&!estado(o)),all=L.every(o=>sel[o.dem]);L.forEach(o=>toggle(o.dem,!all));draw();return}
  const r=e.target.closest('.ord');if(r&&!r.classList.contains('tak')){toggle(r.dataset.d);draw()}
@@ -372,9 +414,11 @@ $('mok').onclick=()=>{
  draw();enviar();
 };
 async function enviar(){
- if(enviando||!cola.length||!ses)return;enviando=true;
+ if(enviando||!cola.length||!ses)return;
+ if(!ses.token){$('st').textContent=`Verificando tu PIN… ${cola.length} ${cola.length>1?'órdenes':'orden'} se guardarán enseguida`;return}
+ enviando=true;
  const lote=cola.slice(0,20);
- $('st').textContent=`Guardando ${cola.length} orden${cola.length>1?'es':''}…`;
+ $('st').textContent=`Guardando ${cola.length} ${cola.length>1?'órdenes':'orden'}…`;
  try{const r=await api({action:'levantar',token:ses.token,items:lote.map(c=>({dem:c.dem,fis:c.fis}))},120000);
   if(!r.ok){if(r.auth){enviando=false;LS.del('recep_ses');ses=null;showLogin(r.error);return}throw new Error(r.error)}
   const quitar=new Set([...r.saved,...r.rejected.map(x=>x.dem)]);
