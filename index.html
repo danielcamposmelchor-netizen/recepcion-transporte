@@ -182,6 +182,16 @@ details.corte summary span{font-size:14px;text-align:right}
 .dockrow{position:sticky;bottom:10px;z-index:3}
 .dockrow .btn{height:56px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 .dhecho{background:rgba(214,240,223,.95);color:#0f5a31;border-radius:10px;padding:9px 12px;margin-top:8px;font-size:14px}
+.madd{width:100%;min-height:46px;margin-bottom:8px;border:2px dashed var(--ink);border-radius:10px;background:#fff;color:var(--ink);font:700 16px Barlow;cursor:pointer}
+.maq{width:100%;height:48px;border:2px solid #c9c5b8;border-radius:10px;padding:0 12px;font:600 16px Barlow;margin-bottom:8px;background:#fff;color:var(--ink)}
+.mal{max-height:50vh;overflow:auto;margin-bottom:12px}
+.mal h4{font:700 15px Barlow;color:var(--muted);margin:10px 0 4px}
+.mal label{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px dashed #c9c5b8;cursor:pointer}
+.mal input{width:22px;height:22px;flex:none;accent-color:var(--ink)}
+.mal label span{flex:1;min-width:0}.mal small{color:var(--muted)}
+.mal .dg{font:700 14px 'Barlow Condensed';color:var(--ink);background:#ebe8e0;padding:4px 8px;border-radius:6px;margin-top:8px}
+.undo{border:0;background:transparent;color:var(--almex);font:600 13px Barlow;cursor:pointer;padding:4px 0;min-height:32px}
+.movida{font-size:12px;color:var(--almex);font-weight:600}
 </style>
 </head>
 <body>
@@ -302,6 +312,16 @@ details.corte summary span{font-size:14px;text-align:right}
  <p class="note" id="note"></p>
 </div>
 
+<div class="modal" id="ma" role="dialog" aria-modal="true" aria-labelledby="maT">
+ <div class="sheet">
+  <h3 id="maT">Añadir órdenes</h3>
+  <p class="meta" id="maS"></p>
+  <input id="maQ" class="maq" placeholder="Buscar dealer, demanda o DN…" autocomplete="off">
+  <div id="maL" class="mal"></div>
+  <div class="row2"><button class="btn ghost" id="maC" type="button">Cancelar</button><button class="btn go" id="maOk" type="button">Añadir</button></div>
+ </div>
+</div>
+
 <div class="modal" id="md" role="dialog" aria-modal="true" aria-labelledby="mt">
  <div class="sheet">
   <h3 id="mt">Confirmar levantamiento</h3>
@@ -330,7 +350,7 @@ const hoyKey=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth
 const trName=t=>t==='ALMEX'?'Almex':'Ternor';
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-let ses=LS.get('recep_ses',null),orders=[],taken={},sel={},cola=[],hechas={},enviando=false,misReg=[],misLocal={},docSet=new Set(),docCola=[],docHist=[],enviandoDoc=false,docDealer=null,lineas={};
+let ses=LS.get('recep_ses',null),orders=[],taken={},sel={},cola=[],hechas={},enviando=false,misReg=[],misLocal={},docSet=new Set(),docCola=[],docHist=[],enviandoDoc=false,docDealer=null,lineas={},asig={},maGrupo=null;
 if(ses&&!(ses.token&&ses.exp>Date.now()))ses=null;
 
 /* ---------- Servidor (solo login y guardar) ---------- */
@@ -435,6 +455,7 @@ function startApp(){
  $('trp').textContent=trName(ses.tr).toUpperCase();$('trp').className='trp '+ses.tr;$('wn').textContent=ses.nombre;
  $('wf').textContent=new Date().toLocaleDateString('es-MX');
  cola=LS.get(colaKey(),[]);hechas=LS.get(colaKey()+'_ok',{});misLocal=LS.get(colaKey()+'_mis',{});docCola=LS.get(colaKey()+'_doc',[]);docHist=LS.get(colaKey()+'_dochist',[]);
+ asig=LS.get(colaKey()+'_asig',{});
  for(const k in misLocal)if(!cola.some(c=>c.dem===k)&&!hechas[k])delete misLocal[k];LS.set(colaKey()+'_mis',misLocal);
  vista('lev');load();enviar();enviarDoc();
 }
@@ -562,7 +583,7 @@ function misOrdenes(){
  return Object.values(m).filter(o=>!docSet.has(o.dem)&&!docLocal.has(o.dem));
 }
 function gruposMis(){
- const D=[];misOrdenes().forEach(o=>{const n=o.dealer||'Dealer sin capturar';let g=D.find(x=>x.n.localeCompare(n,'es',{sensitivity:'base'})===0);if(!g)D.push(g={n,o:[]});g.o.push(o)});
+ const D=[];misOrdenes().forEach(o=>{const n=asig[o.dem]||o.dealer||'Dealer sin capturar';let g=D.find(x=>x.n.localeCompare(n,'es',{sensitivity:'base'})===0);if(!g)D.push(g={n,o:[]});g.o.push(o)});
  D.forEach(g=>g.o.sort((a,b)=>(parseFloat(a.corte)||99)-(parseFloat(b.corte)||99)||a.dem.localeCompare(b.dem)));
  return D.sort((a,b)=>a.n.localeCompare(b.n,'es',{sensitivity:'base',numeric:true}));
 }
@@ -575,12 +596,41 @@ function drawMis(){
  $('mis').innerHTML=misG.length?misG.map((g,i)=>{
   const b=g.o.reduce((a,o)=>a+(o.fis||o.bultos),0),cortes=[...new Set(g.o.map(o=>o.corte))].sort((a,b)=>(parseFloat(a)||99)-(parseFloat(b)||99));
   return `<section class="mcard"><div class="dh"><div><b>${esc(g.n)}</b><span>${g.o.length} ${g.o.length>1?'órdenes':'orden'} · ${b} bulto${b===1?'':'s'} · Corte${cortes.length>1?'s':''} ${esc(cortes.join(', '))}</span></div></div>
-   ${g.o.map(o=>`<div class="mrow"><div><b>${esc(o.dem)}</b><br><small>DN ${esc(o.dn)} · Corte ${esc(o.corte)}</small></div><span>${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}${o.pend?' · <span class="pend">guardando</span>':''}<br><small>${esc(o.hora||'')}</small></span></div>`).join('')}
-   <div class="mfoot"><button class="btn" type="button" data-doc="${i}">Documentar ${esc(g.n)}</button></div></section>`}).join('')
+   ${g.o.map(o=>`<div class="mrow"><div><b>${esc(o.dem)}</b><br><small>DN ${esc(o.dn)} · Corte ${esc(o.corte)}</small>${asig[o.dem]&&asig[o.dem]!==o.dealer?`<br><span class="movida">Viene de ${esc(o.dealer||'sin dealer')}</span> <button class="undo" type="button" data-undo="${esc(o.dem)}">↩ Regresar</button>`:''}</div><span>${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}${o.pend?' · <span class="pend">guardando</span>':''}<br><small>${esc(o.hora||'')}</small></span></div>`).join('')}
+   <div class="mfoot"><button class="madd" type="button" data-add-ord="${i}">+ Añadir orden de la lista</button><button class="btn" type="button" data-doc="${i}">Documentar ${esc(g.n)}</button></div></section>`}).join('')
   :`<div class="empty"><b>Nada pendiente por documentar</b>Lo que levantes en la pestaña Levantar aparecerá aquí, agrupado por dealer.</div>`;
  $('docHechos').innerHTML=docHist.length?`<div class="panel" style="margin-top:14px"><h2 class="h2">Documentado hoy</h2>${docHist.slice().reverse().map(d=>`<div class="dhecho">✓ <b>${esc(d.destino)}</b> · ${d.demandas.length} ${d.demandas.length>1?'órdenes':'orden'} · ${d.tarimas} tarima${d.tarimas===1?'':'s'} · ${d.peso} kg · ${d.hora}${docCola.find(x=>x.folio===d.folio)?' · guardando…':''}</div>`).join('')}</div>`:'';
 }
-$('mis').addEventListener('click',e=>{const b=e.target.closest('[data-doc]');if(b)abrirDoc(misG[+b.dataset.doc])});
+$('mis').addEventListener('click',e=>{
+ const b=e.target.closest('[data-doc]');if(b)return abrirDoc(misG[+b.dataset.doc]);
+ const a=e.target.closest('[data-add-ord]');if(a)return abrirAnadir(misG[+a.dataset.addOrd]);
+ const u=e.target.closest('[data-undo]');if(u){delete asig[u.dataset.undo];LS.set(colaKey()+'_asig',asig);drawMis()}
+});
+/* ---------- Añadir órdenes a un dealer (para armar tarimas juntas) ---------- */
+function abrirAnadir(g){
+ if(!g)return;maGrupo=g;$('maT').textContent='Añadir a '+g.n;
+ $('maS').textContent='Elige órdenes de otros dealers que ya levantaste, o de la lista por levantar (esas se levantan a tu nombre al añadirlas).';
+ $('maQ').value='';drawAnadir();$('ma').classList.add('on');setTimeout(()=>$('maQ').focus(),50);
+}
+function drawAnadir(){
+ const q=norm($('maQ').value),ok=o=>!q||norm(o.dem).includes(q)||norm(o.dn).includes(q)||norm(o.dealer).includes(q);
+ const enGrupo=new Set(maGrupo.o.map(o=>o.dem));
+ const mias=misOrdenes().filter(o=>!enGrupo.has(o.dem)&&ok(o)),lib=orders.filter(o=>!estado(o)&&ok(o));
+ const porDealer=(L,src)=>{const D={};L.forEach(o=>{const n=(src==='mia'?(asig[o.dem]||o.dealer):o.dealer)||'Sin dealer';(D[n]=D[n]||[]).push(o)});
+  return Object.keys(D).sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'})).map(n=>`<div class="dg">${esc(n)}</div>`+D[n].map(o=>`<label><input type="checkbox" data-src="${src}" value="${esc(o.dem)}"><span><b>${esc(o.dem)}</b> · ${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}<br><small>DN ${esc(o.dn)} · Corte ${esc(o.corte)}</small></span></label>`).join('')).join('')};
+ $('maL').innerHTML=(mias.length?`<h4>Tus órdenes levantadas de otros dealers</h4>${porDealer(mias,'mia')}`:'')+
+  (lib.length?`<h4>Por levantar (se levantan al añadirlas)</h4>${porDealer(lib,'lista')}`:'')||'<p class="meta">No hay más órdenes disponibles.</p>';
+}
+$('maQ').addEventListener('input',drawAnadir);
+$('maC').onclick=()=>$('ma').classList.remove('on');
+$('maOk').onclick=()=>{
+ const ch=[...$('maL').querySelectorAll('input:checked')];if(!ch.length){$('ma').classList.remove('on');return}
+ const h2=hhmm();let nuevas=0;
+ ch.forEach(c=>{const dem=c.value;asig[dem]=maGrupo.n;
+  if(c.dataset.src==='lista'){const o=orders.find(x=>x.dem===dem);if(o&&!estado(o)){cola.push({dem,fis:'',hora:h2});misLocal[dem]={dem,dn:o.dn,dealer:o.dealer,corte:o.corte,bultos:o.bultos,fis:o.bultos,hora:h2};nuevas++}}});
+ LS.set(colaKey()+'_asig',asig);LS.set(colaKey(),cola);LS.set(colaKey()+'_mis',misLocal);
+ $('ma').classList.remove('on');draw();drawMis();if(nuevas)enviar();
+};
 
 /* ---------- Documentar: carátula ---------- */
 function abrirDoc(g){
