@@ -142,6 +142,46 @@ details.corte summary span{font-size:14px;text-align:right}
 .dsel[aria-pressed=true]{background:var(--ink);color:var(--y)}
 .dsel:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .dlr .ord{border-left-width:4px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px;background:rgba(20,26,33,.75);padding:5px;border-radius:12px}
+.tab{min-height:46px;border:0;border-radius:9px;background:transparent;color:#dfe4ea;font:700 18px 'Barlow Condensed';cursor:pointer}
+.tab[aria-pressed=true]{background:var(--y);color:#111}
+.tab:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.cnt{display:inline-block;min-width:24px;padding:1px 7px;border-radius:999px;background:var(--ink);color:#fff;font:700 14px Barlow}
+.tab[aria-pressed=false] .cnt{background:var(--y);color:#111}
+.h2{font:700 24px 'Barlow Condensed';margin:0 0 4px}
+.mcard{background:var(--paper);color:var(--ink);border-radius:14px;margin-top:12px;box-shadow:0 12px 30px rgba(0,0,0,.45);overflow:hidden}
+.mcard .dh{background:#22292f;color:#fff}.mcard .dh span{color:#cfd5db}
+.mrow{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid #dcd8cc;font-size:15px}
+.mrow b{font:700 17px 'Barlow Condensed'}.mrow span{color:var(--muted);white-space:nowrap}
+.mfoot{padding:10px 12px;border-top:1px solid #dcd8cc}
+.mfoot .btn{width:100%;height:52px;background:var(--ok)}
+.pend{color:#9a6b00;font-weight:700}
+.car{background:var(--paper);color:var(--ink);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.carh{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:3px solid var(--almex);padding-bottom:6px;margin-bottom:8px}
+.carh b{font:800 22px 'Barlow Condensed'}.carh span{font:700 15px Barlow;color:var(--almex)}
+.carg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px}
+.carg .wide{grid-column:1/-1}
+.carg span{display:block;font-size:13px;color:var(--muted)}
+.carg b{font:700 18px 'Barlow Condensed';overflow-wrap:anywhere}
+.carg input,.carg select{width:100%;height:46px;border:2px solid #c9c5b8;border-radius:8px;padding:0 10px;font:600 16px Barlow;background:#fff;color:var(--ink)}
+.ords{margin-top:8px}.ords summary{cursor:pointer;font-weight:600;min-height:32px}
+.ords ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+.tb{background:var(--paper);color:var(--ink);border-radius:14px;margin-bottom:12px;box-shadow:0 12px 30px rgba(0,0,0,.45);overflow:hidden}
+.tbh{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#ebe8e0}
+.tbh b{font:800 20px 'Barlow Condensed'}.tbh span{font-size:13px;color:var(--muted)}
+.lin{display:grid;grid-template-columns:28px repeat(4,minmax(0,1fr)) 40px;gap:5px;align-items:center;padding:7px 8px;border-top:1px solid #dcd8cc}
+.lin.head{font-size:12px;color:var(--muted);text-align:center;border-top:0;padding-bottom:0}
+.lin .num{font:700 16px 'Barlow Condensed';text-align:center}
+.lin input{width:100%;height:46px;border:2px solid #c9c5b8;border-radius:8px;text-align:center;font:700 17px 'Barlow Condensed';background:#fff;color:var(--ink);padding:0 2px}
+.lin .x{width:40px;height:44px;border:0;background:transparent;color:var(--bad);font:700 20px Barlow;cursor:pointer}
+.lin .vol{grid-column:2/-1;font-size:12px;color:var(--muted);text-align:right;margin-top:-2px}
+.add{display:block;width:calc(100% - 24px);margin:8px 12px 12px;min-height:44px;border:2px dashed var(--ink);border-radius:10px;background:transparent;color:var(--ink);font:700 16px Barlow;cursor:pointer}
+.add:disabled{opacity:.4;cursor:default}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;margin-bottom:10px}
+.tot b{display:block;font:800 26px/1 'Barlow Condensed'}.tot span{font-size:12px;color:var(--muted)}
+.dockrow{position:sticky;bottom:10px;z-index:3}
+.dockrow .btn{height:56px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.dhecho{background:rgba(214,240,223,.95);color:#0f5a31;border-radius:10px;padding:9px 12px;margin-top:8px;font-size:14px}
 </style>
 </head>
 <body>
@@ -207,6 +247,11 @@ details.corte summary span{font-size:14px;text-align:right}
    </div>
    <div class="bar"><i id="bar" style="width:0"></i></div>
   </div>
+  <div class="tabs" role="tablist">
+   <button type="button" class="tab" data-v="lev" aria-pressed="true">Levantar</button>
+   <button type="button" class="tab" data-v="mis" aria-pressed="false">Mis órdenes <span class="cnt" id="kP">0</span></button>
+  </div>
+  <div id="vLev">
   <form class="panel" id="f" autocomplete="off">
    <label class="lb" for="q">Escanea la demanda o el DN para seleccionar</label>
    <div class="search"><input id="q" placeholder="XQMX… o 800…"><button class="btn" type="submit">Agregar</button></div>
@@ -215,6 +260,44 @@ details.corte summary span{font-size:14px;text-align:right}
   <div class="status"><span class="dot" id="dot"></span><span id="st"></span></div>
   <div id="list"></div>
   <div class="dock"><button class="btn" id="go" type="button" disabled>Selecciona órdenes</button></div>
+  </div>
+
+  <!-- MIS ÓRDENES DEL TURNO -->
+  <div id="vMis" hidden>
+   <div class="panel">
+    <h2 class="h2">Mis órdenes por documentar</h2>
+    <p class="meta">Todo lo que levantas en el turno se va juntando aquí por dealer, aunque salga en cortes distintos. Cuando termines con un dealer, presiona <b>Documentar</b> para capturar tarimas, cajas, huacales y jaulas.</p>
+   </div>
+   <div class="status"><span class="dot" id="dot2"></span><span id="st2"></span></div>
+   <div id="mis"></div>
+   <div id="docHechos"></div>
+  </div>
+
+  <!-- DOCUMENTAR (CARÁTULA ALMEX) -->
+  <form id="vDoc" hidden autocomplete="off">
+   <div class="car">
+    <div class="carh"><b>Carátula de embarque</b><span id="dTr"></span></div>
+    <div class="carg">
+     <div><span>Nombre</span><b id="dNom"></b></div>
+     <div><span>Fecha</span><b id="dFec"></b></div>
+     <div class="wide"><span>Destino</span><b id="dDes"></b></div>
+    </div>
+    <details class="ords"><summary id="dOrdS"></summary><ul id="dOrd"></ul></details>
+   </div>
+   <div id="tablas"></div>
+   <div class="car">
+    <div class="carh"><b>Resumen</b></div>
+    <div class="tot" id="dTot"></div>
+    <div class="carg">
+     <label><span>Valor ($)</span><input id="dVal" inputmode="decimal" placeholder="0.00"></label>
+     <label><span>Seguro</span><input id="dSeg" placeholder="Opcional"></label>
+     <label><span>Guía</span><input id="dGui" placeholder="Opcional"></label>
+     <label><span>Servicio</span><select id="dLtl"><option value="">Sin indicar</option><option>LTL</option><option>Resguardo</option><option>Dedicado</option></select></label>
+    </div>
+    <div class="msg" id="dMsg" role="status"></div>
+   </div>
+   <div class="row2 dockrow"><button class="btn ghost" type="button" id="dBack">Regresar</button><button class="btn go" type="submit" id="dSave">Guardar documentación</button></div>
+  </form>
  </div>
  <p class="note" id="note"></p>
 </div>
@@ -235,6 +318,8 @@ const SHEET='18dz12LUesqjT-_94LFeSSXWP3LkLuUSFFxwCXMicbgM';
 const TABS={ALMEX:'Entregas Almex',TERNOR:'Entregas Ternor'};
 const REG_TAB='Recepcion Transporte';
 const ACC_TAB='Acceso Recepcion';
+const DOC_TAB='Documentacion Recepcion';
+const TIPOS=[{k:'TARIMA',t:'Pallet / tarimas',max:10},{k:'CAJA',t:'Cajas',max:5},{k:'HUACAL',t:'Huacal / caja de madera',max:5},{k:'JAULA',t:'Jaulas',max:10}];
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -245,7 +330,7 @@ const hoyKey=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth
 const trName=t=>t==='ALMEX'?'Almex':'Ternor';
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-let ses=LS.get('recep_ses',null),orders=[],taken={},sel={},cola=[],hechas={},enviando=false;
+let ses=LS.get('recep_ses',null),orders=[],taken={},sel={},cola=[],hechas={},enviando=false,misReg=[],misLocal={},docSet=new Set(),docCola=[],docHist=[],enviandoDoc=false,docDealer=null,lineas={};
 if(ses&&!(ses.token&&ses.exp>Date.now()))ses=null;
 
 /* ---------- Servidor (solo login y guardar) ---------- */
@@ -287,10 +372,23 @@ async function leerTomadas(){
  try{const tb=await gviz(REG_TAB),ix=idx(tb),m={};
   // Si la pestaña aún no existe, Google regresa la primera hoja: se ignora
   if(!tb.cols.some(c=>norm(c.label)==='FECHAOPERACION'))return {};
-  const I={ho:ix('HORA',1),no:ix('NOMBRE',3),tr:ix('TRANSPORTE',4),de:ix('DEMANDA',6)};
-  (tb.rows||[]).forEach(r=>{const c=r.c||[];m[norm(cell(c[I.tr]))+'|'+norm(cell(c[I.de]))]={nombre:String(cell(c[I.no])),hora:String(cell(c[I.ho],true)).slice(0,5)}});
+  const I={fe:ix('FECHAOPERACION',0),ho:ix('HORA',1),no:ix('NOMBRE',3),tr:ix('TRANSPORTE',4),co:ix('CORTE',5),de:ix('DEMANDA',6),dn:ix('DN',7),dl:ix('DEALER',8),bd:ix('BULTOSDOC',9),bf:ix('BULTOSFISICOS',10)};
+  const hoy=hoyKey(),mis=[];
+  (tb.rows||[]).forEach(r=>{const c=r.c||[],tr=norm(cell(c[I.tr])),dem=norm(cell(c[I.de])),nom=String(cell(c[I.no])),hora=String(cell(c[I.ho],true)).slice(0,5);
+   m[tr+'|'+dem]={nombre:nom,hora};
+   if(tr===ses.tr&&nom===ses.nombre&&dayOf(c[I.fe])===hoy)mis.push({dem,dn:norm(cell(c[I.dn])),dealer:String(cell(c[I.dl])).trim(),corte:String(cell(c[I.co])),bultos:Number(cell(c[I.bd]))||0,fis:Number(cell(c[I.bf]))||0,hora});
+  });
+  misReg=mis;
   return m;
  }catch(e){return {}}
+}
+async function leerDocs(){
+ try{const tb=await gviz(DOC_TAB),ix=idx(tb),s=new Set();
+  if(!tb.cols.some(c=>norm(c.label)==='FOLIO'))return s;
+  const I={tr:ix('TRANSPORTE',5),dm:ix('DEMANDAS',7)};
+  (tb.rows||[]).forEach(r=>{const c=r.c||[];if(norm(cell(c[I.tr]))!==ses.tr)return;String(cell(c[I.dm])).split(/[,\s]+/).forEach(d=>{d=norm(d);if(d)s.add(d)})});
+  return s;
+ }catch(e){return docSet}
 }
 
 /* ---------- Login: entra al instante, el PIN se verifica en segundo plano ---------- */
@@ -328,7 +426,7 @@ async function verificarPin(){
   $('st').textContent='Acceso verificado · '+hhmm();enviar();
  }catch(err){setTimeout(verificarPin,10000)}
 }
-$('out').onclick=()=>{if(cola.length&&ses.token){$('msg').className='msg bad';$('msg').textContent=`Espera a que se guarden ${cola.length} órdenes antes de salir.`;enviar();return}ses=null;pinPend=null;sel={};LS.del('recep_ses');showLogin()};
+$('out').onclick=()=>{if(docCola.length&&ses.token){$('msg').className='msg bad';$('msg').textContent='Espera a que se guarde la documentación antes de salir.';enviarDoc();return}if(cola.length&&ses.token){$('msg').className='msg bad';$('msg').textContent=`Espera a que se guarden ${cola.length} órdenes antes de salir.`;enviar();return}ses=null;pinPend=null;sel={};LS.del('recep_ses');showLogin()};
 
 /* ---------- App ---------- */
 const colaKey=()=>'recep_cola_'+ses.usuario+'_'+hoyKey();
@@ -336,16 +434,16 @@ function startApp(){
  $('lf').hidden=true;$('app').hidden=false;$('reload').hidden=false;
  $('trp').textContent=trName(ses.tr).toUpperCase();$('trp').className='trp '+ses.tr;$('wn').textContent=ses.nombre;
  $('wf').textContent=new Date().toLocaleDateString('es-MX');
- cola=LS.get(colaKey(),[]);hechas=LS.get(colaKey()+'_ok',{});
- load();enviar();
+ cola=LS.get(colaKey(),[]);hechas=LS.get(colaKey()+'_ok',{});misLocal=LS.get(colaKey()+'_mis',{});docCola=LS.get(colaKey()+'_doc',[]);docHist=LS.get(colaKey()+'_dochist',[]);
+ vista('lev');load();enviar();enviarDoc();
 }
 async function load(){
  $('dot').className='dot';$('st').textContent='Cargando órdenes…';
- try{const [o,t]=await Promise.all([leerOrdenes(),leerTomadas()]);orders=o;taken=t;
-  for(const k in sel)if(estado(orders.find(x=>x.dem===k)))delete sel[k];
+ try{const [o,t,d]=await Promise.all([leerOrdenes(),leerTomadas(),leerDocs()]);orders=o;taken=t;docSet=d;
+  for(const k in sel){const o=orders.find(x=>x.dem===k);if(!o||estado(o))delete sel[k]}
   $('dot').className='dot on';$('st').textContent='Actualizado '+hhmm()+(cola.length?` · ${cola.length} por guardar`:'');
  }catch(err){$('dot').className='dot err';$('st').textContent=err.message}
- draw();
+ draw();drawMis();
 }
 function estado(o){
  if(!o)return null;const k=ses.tr+'|'+o.dem;
@@ -381,7 +479,7 @@ function draw(){
    const gi=grupos.push(g.o.map(o=>o.dem))-1,lib=g.o.filter(o=>!estado(o)),todas=lib.length&&lib.every(o=>sel[o.dem]);
    const bd=g.o.reduce((a,o)=>a+o.bultos,0),hechas=g.o.length-lib.length,ns=lib.filter(o=>sel[o.dem]).length;
    return `<section class="dlr${!lib.length?' dlr-ok':todas?' dlr-sel':''}">
-    <div class="dh"><div><b>${esc(g.n)}</b><span>${g.o.length} ${g.o.length>1?'órdenes':'orden'} · ${bd} bultos${hechas?` · ${hechas} levantada${hechas>1?'s':''}`:''}${ns&&!todas?` · ${ns} seleccionada${ns>1?'s':''}`:''}</span></div>
+    <div class="dh"><div><b>${esc(g.n)}</b><span>${g.o.length} ${g.o.length>1?'órdenes':'orden'} · ${bd} bulto${bd===1?'':'s'}${hechas?` · ${hechas} levantada${hechas>1?'s':''}`:''}${ns&&!todas?` · ${ns} seleccionada${ns>1?'s':''}`:''}</span></div>
     ${lib.length?`<button type="button" class="dsel" data-g="${gi}" aria-pressed="${!!todas}">${todas?'✓ Todo':'+ Todo'}</button>`:'<span class="tag">Completo</span>'}</div>
     ${g.o.map(fila).join('')}</section>`}).join('')}</div></details>`}).join('');
 }
@@ -417,8 +515,9 @@ $('mc').onclick=()=>$('md').classList.remove('on');
 $('mok').onclick=()=>{
  // Se marca al instante y se guarda en segundo plano
  const h=hhmm();
- Object.keys(sel).forEach(k=>{if(!cola.find(c=>c.dem===k))cola.push({dem:k,fis:sel[k].fis,hora:h})});
- sel={};LS.set(colaKey(),cola);$('md').classList.remove('on');
+ Object.keys(sel).forEach(k=>{const o=orders.find(x=>x.dem===k);if(!cola.find(c=>c.dem===k))cola.push({dem:k,fis:sel[k].fis,hora:h});
+  if(o)misLocal[k]={dem:k,dn:o.dn,dealer:o.dealer,corte:o.corte,bultos:o.bultos,fis:sel[k].fis===''?o.bultos:Number(sel[k].fis),hora:h}});
+ sel={};LS.set(colaKey(),cola);LS.set(colaKey()+'_mis',misLocal);$('md').classList.remove('on');
  $('msg').className='msg good';$('msg').textContent='Listo. Se están guardando en segundo plano, puedes seguir trabajando.';
  draw();enviar();
 };
@@ -435,14 +534,120 @@ async function enviar(){
   cola=cola.filter(c=>!quitar.has(c.dem));LS.set(colaKey(),cola);LS.set(colaKey()+'_ok',hechas);
   if(r.rejected.length){$('msg').className='msg bad';$('msg').textContent='No se registraron: '+r.rejected.map(x=>x.dem+' ('+x.motivo+')').join('; ')}
   enviando=false;
-  if(cola.length)enviar();else load();
+  if(cola.length)enviar();else {load();enviarDoc()}
  }catch(err){
   enviando=false;$('dot').className='dot err';$('st').textContent=`${cola.length} por guardar · reintentando en 20 s`;
   setTimeout(enviar,20000);
  }
 }
+
+/* ---------- Vistas ---------- */
+function vista(v){
+ $('vLev').hidden=v!=='lev';$('vMis').hidden=v!=='mis';$('vDoc').hidden=v!=='doc';
+ document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-pressed',t.dataset.v===v||(v==='doc'&&t.dataset.v==='mis')));
+ if(v==='mis')drawMis();window.scrollTo({top:0});
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>vista(t.dataset.v));
+
+/* ---------- Mis órdenes del turno (pendientes de documentar) ---------- */
+function misOrdenes(){
+ const m={};
+ misReg.forEach(o=>m[o.dem]=o);
+ Object.values(misLocal).forEach(o=>{if(!m[o.dem])m[o.dem]={...o,pend:!!cola.find(c=>c.dem===o.dem)}});
+ const docLocal=new Set(docCola.flatMap(d=>d.demandas));
+ return Object.values(m).filter(o=>!docSet.has(o.dem)&&!docLocal.has(o.dem));
+}
+function gruposMis(){
+ const D=[];misOrdenes().forEach(o=>{const n=o.dealer||'Dealer sin capturar';let g=D.find(x=>x.n.localeCompare(n,'es',{sensitivity:'base'})===0);if(!g)D.push(g={n,o:[]});g.o.push(o)});
+ D.forEach(g=>g.o.sort((a,b)=>(parseFloat(a.corte)||99)-(parseFloat(b.corte)||99)||a.dem.localeCompare(b.dem)));
+ return D.sort((a,b)=>a.n.localeCompare(b.n,'es',{sensitivity:'base',numeric:true}));
+}
+let misG=[];
+function drawMis(){
+ if(!ses)return;
+ misG=gruposMis();const n=misG.reduce((a,g)=>a+g.o.length,0);$('kP').textContent=n;
+ $('dot2').className='dot '+(docCola.length?'err':'on');
+ $('st2').textContent=docCola.length?`${docCola.length} documentación por guardar…`:'Actualizado '+hhmm();
+ $('mis').innerHTML=misG.length?misG.map((g,i)=>{
+  const b=g.o.reduce((a,o)=>a+(o.fis||o.bultos),0),cortes=[...new Set(g.o.map(o=>o.corte))].sort((a,b)=>(parseFloat(a)||99)-(parseFloat(b)||99));
+  return `<section class="mcard"><div class="dh"><div><b>${esc(g.n)}</b><span>${g.o.length} ${g.o.length>1?'órdenes':'orden'} · ${b} bulto${b===1?'':'s'} · Corte${cortes.length>1?'s':''} ${esc(cortes.join(', '))}</span></div></div>
+   ${g.o.map(o=>`<div class="mrow"><div><b>${esc(o.dem)}</b><br><small>DN ${esc(o.dn)} · Corte ${esc(o.corte)}</small></div><span>${o.fis||o.bultos} bultos${o.pend?' · <span class="pend">guardando</span>':''}<br><small>${esc(o.hora||'')}</small></span></div>`).join('')}
+   <div class="mfoot"><button class="btn" type="button" data-doc="${i}">Documentar ${esc(g.n)}</button></div></section>`}).join('')
+  :`<div class="empty"><b>Nada pendiente por documentar</b>Lo que levantes en la pestaña Levantar aparecerá aquí, agrupado por dealer.</div>`;
+ $('docHechos').innerHTML=docHist.length?`<div class="panel" style="margin-top:14px"><h2 class="h2">Documentado hoy</h2>${docHist.slice().reverse().map(d=>`<div class="dhecho">✓ <b>${esc(d.destino)}</b> · ${d.demandas.length} ${d.demandas.length>1?'órdenes':'orden'} · ${d.tarimas} tarima${d.tarimas===1?'':'s'} · ${d.peso} kg · ${d.hora}${docCola.find(x=>x.folio===d.folio)?' · guardando…':''}</div>`).join('')}</div>`:'';
+}
+$('mis').addEventListener('click',e=>{const b=e.target.closest('[data-doc]');if(b)abrirDoc(misG[+b.dataset.doc])});
+
+/* ---------- Documentar: carátula ---------- */
+function abrirDoc(g){
+ if(!g)return;docDealer=g;lineas={};TIPOS.forEach(t=>lineas[t.k]=[{l:'',a:'',h:'',p:''}]);
+ $('dTr').textContent=trName(ses.tr);$('dNom').textContent=ses.nombre;$('dFec').textContent=new Date().toLocaleDateString('es-MX');$('dDes').textContent=g.n;
+ const b=g.o.reduce((a,o)=>a+(o.fis||o.bultos),0);
+ $('dOrdS').textContent=`${g.o.length} ${g.o.length>1?'órdenes':'orden'} · ${b} bultos (ver lista)`;
+ $('dOrd').innerHTML=g.o.map(o=>`<li>${esc(o.dem)} · DN ${esc(o.dn)} · ${o.fis||o.bultos} bultos</li>`).join('');
+ ['dVal','dSeg','dGui'].forEach(i=>$(i).value='');$('dLtl').value='';$('dMsg').textContent='';
+ drawTablas();vista('doc');
+}
+const numv=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?n:0};
+const llena=r=>numv(r.l)&&numv(r.a)&&numv(r.h)&&numv(r.p);
+const vacia=r=>!String(r.l+r.a+r.h+r.p).trim();
+const volm3=r=>numv(r.l)*numv(r.a)*numv(r.h)/1e6;
+function drawTablas(){
+ $('tablas').innerHTML=TIPOS.map(t=>{const L=lineas[t.k],n=L.filter(llena).length;
+  return `<section class="tb"><div class="tbh"><b>${t.t}</b><span>${n} capturada${n===1?'':'s'} · máx. ${t.max}</span></div>
+  <div class="lin head"><span>#</span><span>Largo cm</span><span>Ancho cm</span><span>Alto cm</span><span>Peso kg</span><span></span></div>
+  ${L.map((r,i)=>`<div class="lin"><span class="num">${i+1}</span>
+   ${['l','a','h','p'].map(f=>`<input inputmode="decimal" aria-label="${t.t} ${i+1} ${({l:'largo',a:'ancho',h:'alto',p:'peso'})[f]}" data-t="${t.k}" data-i="${i}" data-f="${f}" value="${esc(r[f])}">`).join('')}
+   <button class="x" type="button" data-del="${t.k}|${i}" aria-label="Quitar línea ${i+1}">✕</button>
+   ${llena(r)?`<span class="vol">${volm3(r).toFixed(3)} m³</span>`:''}</div>`).join('')}
+  <button class="add" type="button" data-add="${t.k}" ${L.length>=t.max?'disabled':''}>+ Agregar línea</button></section>`}).join('');
+ drawTot();
+}
+function totales(){
+ const all=TIPOS.flatMap(t=>lineas[t.k].filter(llena).map(r=>({...r,t:t.k})));
+ return {tarimas:lineas.TARIMA.filter(llena).length,piezas:all.length,peso:+all.reduce((a,r)=>a+numv(r.p),0).toFixed(2),vol:+all.reduce((a,r)=>a+volm3(r),0).toFixed(3),
+  cajas:lineas.CAJA.filter(llena).length,huacales:lineas.HUACAL.filter(llena).length,jaulas:lineas.JAULA.filter(llena).length};
+}
+function drawTot(){
+ const T=totales();
+ const pl=(n,s,p)=>`<div><b>${n}</b><span>${n===1?s:p}</span></div>`;
+ $('dTot').innerHTML=pl(T.tarimas,'tarima','tarimas')+`<div><b>${T.peso}</b><span>kg totales</span></div><div><b>${T.vol}</b><span>m³ totales</span></div>`+
+  pl(T.cajas,'caja','cajas')+pl(T.huacales,'huacal','huacales')+pl(T.jaulas,'jaula','jaulas');
+}
+$('tablas').addEventListener('input',e=>{const d=e.target.dataset;if(!d.t)return;lineas[d.t][+d.i][d.f]=e.target.value;
+ const T=totales(),row=e.target.closest('.lin'),r=lineas[d.t][+d.i];let v=row.querySelector('.vol');
+ if(llena(r)){if(!v){v=document.createElement('span');v.className='vol';row.appendChild(v)}v.textContent=volm3(r).toFixed(3)+' m³'}else if(v)v.remove();
+ const t=TIPOS.find(x=>x.k===d.t),n=lineas[d.t].filter(llena).length;row.closest('.tb').querySelector('.tbh span').textContent=`${n} capturada${n===1?'':'s'} · máx. ${t.max}`;drawTot()});
+$('tablas').addEventListener('click',e=>{
+ const a=e.target.closest('[data-add]');if(a){const L=lineas[a.dataset.add],t=TIPOS.find(x=>x.k===a.dataset.add);if(L.length<t.max){L.push({l:'',a:'',h:'',p:''});drawTablas();const ins=document.querySelectorAll(`[data-t="${t.k}"][data-f="l"]`);ins[ins.length-1]?.focus()}return}
+ const x=e.target.closest('[data-del]');if(x){const [k,i]=x.dataset.del.split('|');const L=lineas[k];if(L.length>1)L.splice(+i,1);else L[0]={l:'',a:'',h:'',p:''};drawTablas()}
+});
+$('dBack').onclick=()=>vista('mis');
+$('vDoc').addEventListener('submit',e=>{
+ e.preventDefault();const msg=$('dMsg');msg.className='msg bad';
+ const incompletas=TIPOS.flatMap(t=>lineas[t.k].map((r,i)=>({t,r,i})).filter(x=>!vacia(x.r)&&!llena(x.r)));
+ if(incompletas.length){const x=incompletas[0];msg.textContent=`Completa largo, ancho, alto y peso en ${x.t.t} línea ${x.i+1}, o bórrala.`;return}
+ const T=totales();if(!T.piezas){msg.textContent='Captura al menos una tarima, caja, huacal o jaula.';return}
+ const d=new Date(),folio=`${ses.usuario}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+ const doc={folio,destino:docDealer.n,demandas:docDealer.o.map(o=>o.dem),bultos:docDealer.o.reduce((a,o)=>a+(o.fis||o.bultos),0),
+  lineas:TIPOS.flatMap(t=>lineas[t.k].filter(llena).map((r,i)=>({t:t.k,n:i+1,l:numv(r.l),a:numv(r.a),h:numv(r.h),p:numv(r.p)}))),
+  valor:$('dVal').value.trim(),seguro:$('dSeg').value.trim(),guia:$('dGui').value.trim(),ltl:$('dLtl').value};
+ docCola.push(doc);docHist.push({folio,destino:doc.destino,demandas:doc.demandas,tarimas:T.tarimas,peso:T.peso,hora:hhmm()});
+ LS.set(colaKey()+'_doc',docCola);LS.set(colaKey()+'_dochist',docHist);
+ vista('mis');$('st2').textContent='Documentación guardándose en segundo plano…';enviarDoc();
+});
+async function enviarDoc(){
+ if(enviandoDoc||!docCola.length||!ses)return;
+ if(!ses.token||cola.length){setTimeout(enviarDoc,5000);return}
+ enviandoDoc=true;const d=docCola[0];
+ try{const r=await api({action:'documentar',token:ses.token,doc:d},120000);
+  if(!r.ok){if(r.auth){enviandoDoc=false;LS.del('recep_ses');ses=null;showLogin(r.error);return}throw new Error(r.error)}
+  docCola=docCola.filter(x=>x.folio!==d.folio);LS.set(colaKey()+'_doc',docCola);d.demandas.forEach(x=>docSet.add(x));
+  enviandoDoc=false;drawMis();if(docCola.length)enviarDoc();
+ }catch(err){enviandoDoc=false;$('st2').textContent=`Documentación por guardar · reintentando en 20 s (${err.message})`;setTimeout(enviarDoc,20000)}
+}
 $('reload').onclick=()=>ses&&load();
-setInterval(()=>{if(ses&&!$('app').hidden&&!document.hidden)load()},60000);
+setInterval(()=>{if(ses&&!$('app').hidden&&!document.hidden&&$('vDoc').hidden)load()},60000);
 if(ses)startApp();else showLogin();
 }
 </script>
