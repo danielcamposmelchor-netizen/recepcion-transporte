@@ -192,6 +192,7 @@ details.corte summary span{font-size:14px;text-align:right}
 .mal .dg{font:700 14px 'Barlow Condensed';color:var(--ink);background:#ebe8e0;padding:4px 8px;border-radius:6px;margin-top:8px}
 .undo{border:0;background:transparent;color:var(--almex);font:600 13px Barlow;cursor:pointer;padding:4px 0;min-height:32px}
 .movida{font-size:12px;color:var(--almex);font-weight:600}
+.undo.quit{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -350,7 +351,7 @@ const hoyKey=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth
 const trName=t=>t==='ALMEX'?'Almex':'Ternor';
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-let ses=LS.get('recep_ses',null),orders=[],taken={},sel={},cola=[],hechas={},enviando=false,misReg=[],misLocal={},docSet=new Set(),docCola=[],docHist=[],enviandoDoc=false,docDealer=null,lineas={},asig={},maGrupo=null;
+let ses=LS.get('recep_ses',null),orders=[],taken={},sel={},cola=[],hechas={},enviando=false,misReg=[],misLocal={},docSet=new Set(),docCola=[],docHist=[],enviandoDoc=false,docDealer=null,lineas={},asig={},maGrupo=null,quitCola=[],enviandoQuit=false,confirmQ=null;
 if(ses&&!(ses.token&&ses.exp>Date.now()))ses=null;
 
 /* ---------- Servidor (solo login y guardar) ---------- */
@@ -455,9 +456,9 @@ function startApp(){
  $('trp').textContent=trName(ses.tr).toUpperCase();$('trp').className='trp '+ses.tr;$('wn').textContent=ses.nombre;
  $('wf').textContent=new Date().toLocaleDateString('es-MX');
  cola=LS.get(colaKey(),[]);hechas=LS.get(colaKey()+'_ok',{});misLocal=LS.get(colaKey()+'_mis',{});docCola=LS.get(colaKey()+'_doc',[]);docHist=LS.get(colaKey()+'_dochist',[]);
- asig=LS.get(colaKey()+'_asig',{});
+ asig=LS.get(colaKey()+'_asig',{});quitCola=LS.get(colaKey()+'_quit',[]);
  for(const k in misLocal)if(!cola.some(c=>c.dem===k)&&!hechas[k])delete misLocal[k];LS.set(colaKey()+'_mis',misLocal);
- vista('lev');load();enviar();enviarDoc();
+ vista('lev');load();enviar();enviarDoc();enviarQuitar();
 }
 async function load(){
  $('dot').className='dot';$('st').textContent='Cargando órdenes…';
@@ -469,6 +470,7 @@ async function load(){
 }
 function estado(o){
  if(!o)return null;const k=ses.tr+'|'+o.dem;
+ if(quitCola.includes(o.dem))return null;
  if(cola.find(c=>c.dem===o.dem))return {mio:true,pend:true,hora:cola.find(c=>c.dem===o.dem).hora};
  if(taken[k])return {mio:taken[k].nombre===ses.nombre,nombre:taken[k].nombre,hora:taken[k].hora};
  if(hechas[o.dem])return {mio:true,hora:hechas[o.dem]};
@@ -580,7 +582,7 @@ function misOrdenes(){
  misReg.forEach(o=>m[o.dem]=o);
  Object.values(misLocal).forEach(o=>{if(!m[o.dem])m[o.dem]={...o,pend:!!cola.find(c=>c.dem===o.dem)}});
  const docLocal=new Set(docCola.flatMap(d=>d.demandas));
- return Object.values(m).filter(o=>!docSet.has(o.dem)&&!docLocal.has(o.dem));
+ return Object.values(m).filter(o=>!docSet.has(o.dem)&&!docLocal.has(o.dem)&&!quitCola.includes(o.dem));
 }
 function gruposMis(){
  const D=[];misOrdenes().forEach(o=>{const n=asig[o.dem]||o.dealer||'Dealer sin capturar';let g=D.find(x=>x.n.localeCompare(n,'es',{sensitivity:'base'})===0);if(!g)D.push(g={n,o:[]});g.o.push(o)});
@@ -596,7 +598,7 @@ function drawMis(){
  $('mis').innerHTML=misG.length?misG.map((g,i)=>{
   const b=g.o.reduce((a,o)=>a+(o.fis||o.bultos),0),cortes=[...new Set(g.o.map(o=>o.corte))].sort((a,b)=>(parseFloat(a)||99)-(parseFloat(b)||99));
   return `<section class="mcard"><div class="dh"><div><b>${esc(g.n)}</b><span>${g.o.length} ${g.o.length>1?'órdenes':'orden'} · ${b} bulto${b===1?'':'s'} · Corte${cortes.length>1?'s':''} ${esc(cortes.join(', '))}</span></div></div>
-   ${g.o.map(o=>`<div class="mrow"><div><b>${esc(o.dem)}</b><br><small>DN ${esc(o.dn)} · Corte ${esc(o.corte)}</small>${asig[o.dem]&&asig[o.dem]!==o.dealer?`<br><span class="movida">Viene de ${esc(o.dealer||'sin dealer')}</span> <button class="undo" type="button" data-undo="${esc(o.dem)}">↩ Regresar</button>`:''}</div><span>${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}${o.pend?' · <span class="pend">guardando</span>':''}<br><small>${esc(o.hora||'')}</small></span></div>`).join('')}
+   ${g.o.map(o=>`<div class="mrow"><div><b>${esc(o.dem)}</b><br><small>DN ${esc(o.dn)} · Corte ${esc(o.corte)}</small>${asig[o.dem]&&asig[o.dem]!==o.dealer?`<br><span class="movida">Viene de ${esc(o.dealer||'sin dealer')}</span> <button class="undo" type="button" data-undo="${esc(o.dem)}">↩ Regresar a ${esc(o.dealer||'su dealer')}</button>`:`<br><button class="undo quit" type="button" data-quit="${esc(o.dem)}">${confirmQ===o.dem?'¿Seguro? Toca otra vez para quitarla':'✕ Quitar (vuelve a Levantar)'}</button>`}</div><span>${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}${o.pend?' · <span class="pend">guardando</span>':''}<br><small>${esc(o.hora||'')}</small></span></div>`).join('')}
    <div class="mfoot"><button class="madd" type="button" data-add-ord="${i}">+ Añadir orden de la lista</button><button class="btn" type="button" data-doc="${i}">Documentar ${esc(g.n)}</button></div></section>`}).join('')
   :`<div class="empty"><b>Nada pendiente por documentar</b>Lo que levantes en la pestaña Levantar aparecerá aquí, agrupado por dealer.</div>`;
  $('docHechos').innerHTML=docHist.length?`<div class="panel" style="margin-top:14px"><h2 class="h2">Documentado hoy</h2>${docHist.slice().reverse().map(d=>`<div class="dhecho">✓ <b>${esc(d.destino)}</b> · ${d.demandas.length} ${d.demandas.length>1?'órdenes':'orden'} · ${d.tarimas} tarima${d.tarimas===1?'':'s'} · ${d.peso} kg · ${d.hora}${docCola.find(x=>x.folio===d.folio)?' · guardando…':''}</div>`).join('')}</div>`:'';
@@ -604,8 +606,33 @@ function drawMis(){
 $('mis').addEventListener('click',e=>{
  const b=e.target.closest('[data-doc]');if(b)return abrirDoc(misG[+b.dataset.doc]);
  const a=e.target.closest('[data-add-ord]');if(a)return abrirAnadir(misG[+a.dataset.addOrd]);
- const u=e.target.closest('[data-undo]');if(u){delete asig[u.dataset.undo];LS.set(colaKey()+'_asig',asig);drawMis()}
+ const u=e.target.closest('[data-undo]');if(u){delete asig[u.dataset.undo];LS.set(colaKey()+'_asig',asig);drawMis();return}
+ const x=e.target.closest('[data-quit]');if(x){const dem=x.dataset.quit;
+  if(confirmQ!==dem){confirmQ=dem;drawMis();setTimeout(()=>{if(confirmQ===dem){confirmQ=null;drawMis()}},4000);return}
+  confirmQ=null;quitarOrden(dem)}
 });
+/* ---------- Quitar orden: regresa a la lista de Levantar ---------- */
+function quitarOrden(dem){
+ delete asig[dem];delete misLocal[dem];delete hechas[dem];
+ const enCola=cola.some(c=>c.dem===dem);
+ cola=cola.filter(c=>c.dem!==dem);
+ if(!enCola||taken[ses.tr+'|'+dem])quitCola.push(dem); // ya estaba guardada: hay que borrarla en el servidor
+ ['','_ok','_mis','_asig','_quit'].forEach(s=>LS.set(colaKey()+s,({'':cola,'_ok':hechas,'_mis':misLocal,'_asig':asig,'_quit':quitCola})[s]));
+ draw();drawMis();enviarQuitar();
+}
+async function enviarQuitar(){
+ if(enviandoQuit||!quitCola.length||!ses)return;
+ if(!ses.token||enviando||cola.length){setTimeout(enviarQuitar,5000);return}
+ enviandoQuit=true;const lote=quitCola.slice();
+ try{const r=await api({action:'quitar',token:ses.token,dems:lote},120000);
+  if(!r.ok){if(r.auth){enviandoQuit=false;LS.del('recep_ses');ses=null;showLogin(r.error);return}throw new Error(r.error)}
+  (r.quitadas||[]).forEach(d=>delete taken[ses.tr+'|'+d]);
+  if((r.rechazadas||[]).length){$('st2').textContent='No se pudieron quitar: '+r.rechazadas.map(x=>x.dem+' – '+x.motivo).join('; ')}
+  quitCola=quitCola.filter(d=>!lote.includes(d));LS.set(colaKey()+'_quit',quitCola);
+  enviandoQuit=false;load();
+ }catch(err){enviandoQuit=false;setTimeout(enviarQuitar,20000)}
+}
+
 /* ---------- Añadir órdenes a un dealer (para armar tarimas juntas) ---------- */
 function abrirAnadir(g){
  if(!g)return;maGrupo=g;$('maT').textContent='Añadir a '+g.n;
