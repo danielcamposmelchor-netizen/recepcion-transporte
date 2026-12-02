@@ -435,6 +435,7 @@ function startApp(){
  $('trp').textContent=trName(ses.tr).toUpperCase();$('trp').className='trp '+ses.tr;$('wn').textContent=ses.nombre;
  $('wf').textContent=new Date().toLocaleDateString('es-MX');
  cola=LS.get(colaKey(),[]);hechas=LS.get(colaKey()+'_ok',{});misLocal=LS.get(colaKey()+'_mis',{});docCola=LS.get(colaKey()+'_doc',[]);docHist=LS.get(colaKey()+'_dochist',[]);
+ for(const k in misLocal)if(!cola.some(c=>c.dem===k)&&!hechas[k])delete misLocal[k];LS.set(colaKey()+'_mis',misLocal);
  vista('lev');load();enviar();enviarDoc();
 }
 async function load(){
@@ -473,15 +474,17 @@ function draw(){
   // Agrupa por dealer y los ordena alfabéticamente (sin importar mayúsculas ni acentos)
   const D=[];L.forEach(o=>{const n=o.dealer||'Dealer sin capturar';let g=D.find(x=>x.n.localeCompare(n,'es',{sensitivity:'base'})===0);if(!g)D.push(g={n,o:[]});g.o.push(o)});
   D.sort((a,b)=>a.n.localeCompare(b.n,'es',{sensitivity:'base',numeric:true}));
+  // Lo ya levantado se quita de la lista: solo quedan pendientes
+  if(!p.length)return '';
   return `<details class="corte${p.length?'':' done-c'}" ${p.length?'open':''}><summary><b>Corte ${esc(k)}</b><span>${L.length-p.length}/${L.length} levantadas · ${b} bultos · ${D.length} dealer${D.length>1?'s':''}</span></summary>
   ${p.length?`<div class="allc"><button type="button" data-all="${esc(k)}">${p.every(o=>sel[o.dem])?'Quitar selección del corte':'Seleccionar todo el corte'}</button></div>`:''}
-  <div class="dls">${D.map(g=>{
+  <div class="dls">${D.filter(g=>g.o.some(o=>!estado(o))).map(g=>{
    const gi=grupos.push(g.o.map(o=>o.dem))-1,lib=g.o.filter(o=>!estado(o)),todas=lib.length&&lib.every(o=>sel[o.dem]);
    const bd=g.o.reduce((a,o)=>a+o.bultos,0),hechas=g.o.length-lib.length,ns=lib.filter(o=>sel[o.dem]).length;
    return `<section class="dlr${!lib.length?' dlr-ok':todas?' dlr-sel':''}">
-    <div class="dh"><div><b>${esc(g.n)}</b><span>${g.o.length} ${g.o.length>1?'órdenes':'orden'} · ${bd} bulto${bd===1?'':'s'}${hechas?` · ${hechas} levantada${hechas>1?'s':''}`:''}${ns&&!todas?` · ${ns} seleccionada${ns>1?'s':''}`:''}</span></div>
+    <div class="dh"><div><b>${esc(g.n)}</b><span>${lib.length} pendiente${lib.length>1?'s':''} · ${lib.reduce((a,o)=>a+o.bultos,0)} bulto${lib.reduce((a,o)=>a+o.bultos,0)===1?'':'s'}${hechas?` · ${hechas} levantada${hechas>1?'s':''}`:''}${ns&&!todas?` · ${ns} seleccionada${ns>1?'s':''}`:''}</span></div>
     ${lib.length?`<button type="button" class="dsel" data-g="${gi}" aria-pressed="${!!todas}">${todas?'✓ Todo':'+ Todo'}</button>`:'<span class="tag">Completo</span>'}</div>
-    ${g.o.map(fila).join('')}</section>`}).join('')}</div></details>`}).join('');
+    ${lib.map(fila).join('')}</section>`}).join('')}</div></details>`}).join('')||`<div class="empty"><b>Todo levantado ✓</b>No quedan órdenes pendientes de ${esc(trName(ses.tr))} por hoy. Revisa la pestaña Mis órdenes para documentar.</div>`;
 }
 let grupos=[];
 function toggle(dem,on){const o=orders.find(x=>x.dem===dem);if(!o||estado(o))return;if(on??!sel[dem])sel[dem]=sel[dem]||{fis:''};else delete sel[dem]}
@@ -532,7 +535,8 @@ async function enviar(){
   const quitar=new Set([...r.saved,...r.rejected.map(x=>x.dem)]);
   lote.forEach(c=>{if(r.saved.includes(c.dem))hechas[c.dem]=c.hora});
   cola=cola.filter(c=>!quitar.has(c.dem));LS.set(colaKey(),cola);LS.set(colaKey()+'_ok',hechas);
-  if(r.rejected.length){$('msg').className='msg bad';$('msg').textContent='No se registraron: '+r.rejected.map(x=>x.dem+' ('+x.motivo+')').join('; ')}
+  if(r.rejected.length){r.rejected.forEach(x=>delete misLocal[x.dem]);LS.set(colaKey()+'_mis',misLocal);
+   $('msg').className='msg bad';$('msg').textContent=`No se registraron ${r.rejected.length} ${r.rejected.length>1?'órdenes':'orden'} (siguen en la lista para volver a levantarlas): `+r.rejected.map(x=>x.dem+' – '+x.motivo).join('; ')}
   enviando=false;
   if(cola.length)enviar();else {load();enviarDoc()}
  }catch(err){
@@ -571,7 +575,7 @@ function drawMis(){
  $('mis').innerHTML=misG.length?misG.map((g,i)=>{
   const b=g.o.reduce((a,o)=>a+(o.fis||o.bultos),0),cortes=[...new Set(g.o.map(o=>o.corte))].sort((a,b)=>(parseFloat(a)||99)-(parseFloat(b)||99));
   return `<section class="mcard"><div class="dh"><div><b>${esc(g.n)}</b><span>${g.o.length} ${g.o.length>1?'órdenes':'orden'} · ${b} bulto${b===1?'':'s'} · Corte${cortes.length>1?'s':''} ${esc(cortes.join(', '))}</span></div></div>
-   ${g.o.map(o=>`<div class="mrow"><div><b>${esc(o.dem)}</b><br><small>DN ${esc(o.dn)} · Corte ${esc(o.corte)}</small></div><span>${o.fis||o.bultos} bultos${o.pend?' · <span class="pend">guardando</span>':''}<br><small>${esc(o.hora||'')}</small></span></div>`).join('')}
+   ${g.o.map(o=>`<div class="mrow"><div><b>${esc(o.dem)}</b><br><small>DN ${esc(o.dn)} · Corte ${esc(o.corte)}</small></div><span>${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}${o.pend?' · <span class="pend">guardando</span>':''}<br><small>${esc(o.hora||'')}</small></span></div>`).join('')}
    <div class="mfoot"><button class="btn" type="button" data-doc="${i}">Documentar ${esc(g.n)}</button></div></section>`}).join('')
   :`<div class="empty"><b>Nada pendiente por documentar</b>Lo que levantes en la pestaña Levantar aparecerá aquí, agrupado por dealer.</div>`;
  $('docHechos').innerHTML=docHist.length?`<div class="panel" style="margin-top:14px"><h2 class="h2">Documentado hoy</h2>${docHist.slice().reverse().map(d=>`<div class="dhecho">✓ <b>${esc(d.destino)}</b> · ${d.demandas.length} ${d.demandas.length>1?'órdenes':'orden'} · ${d.tarimas} tarima${d.tarimas===1?'':'s'} · ${d.peso} kg · ${d.hora}${docCola.find(x=>x.folio===d.folio)?' · guardando…':''}</div>`).join('')}</div>`:'';
