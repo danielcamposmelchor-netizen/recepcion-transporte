@@ -301,7 +301,9 @@ $('lf').addEventListener('submit',async e=>{
  const u=$('lu').value.trim().toUpperCase(),pin=$('lp').value.trim();if(!u||!pin)return;
  $('lb').disabled=true;$('lb').textContent='Entrando…';
  try{const tb=await gviz(ACC_TAB,15000),ix=idx(tb);
-  if(!tb.cols.some(c=>norm(c.label)==='USUARIO'))throw new Error('Falta la lista de acceso: corre "probar" en Apps Script.');
+  const L=tb.cols.map(c=>norm(c.label));
+  // Si la pestaña "Acceso Recepcion" no existe, Google regresa otra hoja: validar directo con el servidor
+  if(!(L.includes('USUARIO')&&L.includes('NOMBRE')&&L.includes('TRANSPORTE'))||L.includes('FECHA')){await loginServidor(u,pin);return}
   const I={u:ix('USUARIO',0),n:ix('NOMBRE',1),t:ix('TRANSPORTE',2)};
   const row=(tb.rows||[]).map(r=>r.c||[]).find(c=>norm(cell(c[I.u]))===norm(u));
   if(!row)throw new Error('Usuario no encontrado');
@@ -310,6 +312,13 @@ $('lf').addEventListener('submit',async e=>{
   startApp();verificarPin();
  }catch(err){$('lm').textContent=err.message;$('lb').disabled=false;$('lb').textContent='Entrar'}
 });
+async function loginServidor(u,pin){
+ $('lb').textContent='Validando… puede tardar unos segundos';
+ const r=await api({action:'login',usuario:u,pin},120000);
+ if(!r.ok)throw new Error(r.error||'No se pudo entrar');
+ ses={token:r.token,usuario:r.usuario,nombre:r.nombre,tr:r.tr,exp:r.exp};LS.set('recep_ses',ses);
+ $('lp').value='';$('lb').disabled=false;$('lb').textContent='Entrar';startApp();
+}
 async function verificarPin(){
  if(!ses||ses.token||!pinPend)return;
  try{const r=await api({action:'login',usuario:ses.usuario,pin:pinPend},180000);
