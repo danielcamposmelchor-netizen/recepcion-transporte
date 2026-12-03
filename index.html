@@ -196,6 +196,13 @@ details.corte summary span{font-size:14px;text-align:right}
 .dords{margin-top:8px;border-top:1px dashed #c9c5b8;padding-top:6px}.dordh{font:700 16px 'Barlow Condensed';margin-bottom:2px}
 .dords .mrow{padding:6px 0}.dords .madd{margin-top:8px}
 .dhecho .undo{color:#0f5a31;font-weight:700}
+.tabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs.t3 .tab{font-size:16px}
+.scard{background:var(--paper);color:var(--ink);border-radius:14px;margin-top:10px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.scard b{font:700 19px/1.15 'Barlow Condensed';display:block}.scard small{color:var(--muted)}
+.scard .btn{flex:none;height:48px;padding:0 14px}
+.ok-tag{background:#d6f0df;color:#0f5a31;border-radius:8px;padding:6px 10px;font:700 14px Barlow;white-space:nowrap}
+.slin{display:flex;justify-content:space-between;border-top:1px dashed #c9c5b8;padding:6px 0;font-size:14px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -264,11 +271,12 @@ details.corte summary span{font-size:14px;text-align:right}
   <div class="tabs" role="tablist">
    <button type="button" class="tab" data-v="lev" aria-pressed="true">Levantar</button>
    <button type="button" class="tab" data-v="mis" aria-pressed="false">Mis órdenes <span class="cnt" id="kP">0</span></button>
+   <button type="button" class="tab" data-v="sup" aria-pressed="false" id="tabSup" hidden>Supervisar <span class="cnt" id="kSup">0</span></button>
   </div>
   <div id="vLev">
   <form class="panel" id="f" autocomplete="off">
-   <label class="lb" for="q">Escanea la demanda o el DN para seleccionar</label>
-   <div class="search"><input id="q" placeholder="XQMX… o 800…"><button class="btn" type="submit">Agregar</button></div>
+   <label class="lb" for="q">Escanea el DN para seleccionar (también acepta la demanda)</label>
+   <div class="search"><input id="q" placeholder="DN 800…"><button class="btn" type="submit">Agregar</button></div>
    <div class="msg" id="msg" role="status"></div>
   </form>
   <div class="status"><span class="dot" id="dot"></span><span id="st"></span></div>
@@ -303,7 +311,8 @@ details.corte summary span{font-size:14px;text-align:right}
    <div class="car">
     <div class="carh"><b>Resumen</b></div>
     <div class="tot" id="dTot"></div>
-    <div class="carg">
+    <p class="meta" id="dSupNota">El valor, seguro, guía y servicio los completa el supervisor.</p>
+    <div class="carg" id="dSup" hidden>
      <label><span>Valor ($)</span><input id="dVal" inputmode="decimal" placeholder="0.00"></label>
      <label><span>Seguro</span><input id="dSeg" placeholder="Opcional"></label>
      <label><span>Guía</span><input id="dGui" placeholder="Opcional"></label>
@@ -312,6 +321,37 @@ details.corte summary span{font-size:14px;text-align:right}
     <div class="msg" id="dMsg" role="status"></div>
    </div>
    <div class="row2 dockrow"><button class="btn ghost" type="button" id="dBack">Regresar</button><button class="btn go" type="submit" id="dSave">Guardar documentación</button></div>
+  </form>
+
+  <!-- SUPERVISOR -->
+  <div id="vSup" hidden>
+   <div class="panel"><h2 class="h2">Por completar</h2><p class="meta">Carátulas documentadas por los operadores. Captura valor, seguro, guía y servicio para cerrarlas.</p></div>
+   <div class="status"><span class="dot" id="dot3"></span><span id="st3"></span></div>
+   <div id="supL"></div>
+  </div>
+  <form id="vSupDoc" hidden autocomplete="off">
+   <div class="car">
+    <div class="carh"><b>Cierre de carátula</b><span id="sTr"></span></div>
+    <div class="carg">
+     <div><span>Documentó</span><b id="sNom"></b></div>
+     <div><span>Fecha</span><b id="sFec"></b></div>
+     <div class="wide"><span>Destino</span><b id="sDes"></b></div>
+     <div class="wide"><span>DN</span><b id="sDns"></b></div>
+    </div>
+    <div class="tot" id="sTot" style="margin-top:10px"></div>
+    <div id="sLin"></div>
+   </div>
+   <div class="car">
+    <div class="carh"><b>Resumen</b></div>
+    <div class="carg">
+     <label><span>Valor ($)</span><input id="sVal" inputmode="decimal" placeholder="0.00"></label>
+     <label><span>Seguro</span><input id="sSeg"></label>
+     <label><span>Guía</span><input id="sGui"></label>
+     <label><span>Servicio</span><select id="sLtl"><option value="">Sin indicar</option><option>LTL</option><option>Resguardo</option><option>Dedicado</option></select></label>
+    </div>
+    <div class="msg" id="sMsg" role="status"></div>
+   </div>
+   <div class="row2 dockrow"><button class="btn ghost" type="button" id="sBack">Regresar</button><button class="btn go" type="submit">Cerrar carátula</button></div>
   </form>
  </div>
  <p class="note" id="note"></p>
@@ -357,7 +397,7 @@ const hoyKey=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth
 const trName=t=>t==='ALMEX'?'Almex':'Ternor';
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-let ses=LS.get('recep_ses',null),orders=[],taken={},sel={},cola=[],hechas={},enviando=false,misReg=[],misLocal={},docSet=new Set(),docCola=[],docHist=[],enviandoDoc=false,docDealer=null,lineas={},asig={},maGrupo=null,docsServ=[],editFolio=null,maModo='mis',quitCola=[],enviandoQuit=false,confirmQ=null;
+let ses=LS.get('recep_ses',null),orders=[],taken={},sel={},cola=[],hechas={},enviando=false,misReg=[],misLocal={},docSet=new Set(),docCola=[],docHist=[],enviandoDoc=false,docDealer=null,lineas={},asig={},maGrupo=null,docsServ=[],docsTodos=[],supCola=[],enviandoSup=false,supFolio=null,editFolio=null,maModo='mis',quitCola=[],enviandoQuit=false,confirmQ=null;
 if(ses&&!(ses.token&&ses.exp>Date.now()))ses=null;
 
 /* ---------- Servidor (solo login y guardar) ---------- */
@@ -392,8 +432,11 @@ function idx(tb){const L=tb.cols.map(c=>norm(c.label));return (n,f)=>{const i=L.
 async function leerOrdenes(){
  const tb=await gviz(TABS[ses.tr]),ix=idx(tb),hoy=hoyKey(),vistos={},out=[];
  const I={fe:ix('FECHA',0),co:ix('CORTE',1),n:ix('N',2),de:ix('DEMANDA',3),ds:ix('DESTINO',4),dn:ix('DN',5),bu:ix('BULTOS',6)};
- (tb.rows||[]).forEach(r=>{const c=r.c||[];if(dayOf(c[I.fe])!==hoy)return;const dem=norm(cell(c[I.de]));if(!dem||vistos[dem])return;vistos[dem]=1;
-  out.push({corte:String(cell(c[I.co])||'Sin corte'),n:Number(cell(c[I.n]))||0,dem,dn:norm(cell(c[I.dn])),dealer:String(cell(c[I.ds])).trim(),bultos:Number(cell(c[I.bu]))||0})});
+ // La recepción es por DN: se juntan todas las demandas de un mismo DN
+ (tb.rows||[]).forEach(r=>{const c=r.c||[];if(dayOf(c[I.fe])!==hoy)return;const dem=norm(cell(c[I.de])),dn=norm(cell(c[I.dn]))||dem;if(!dn)return;
+  let o=vistos[dn];
+  if(!o){o=vistos[dn]={corte:String(cell(c[I.co])||'Sin corte'),n:Number(cell(c[I.n]))||0,dem:dn,dn,demandas:[],dealer:String(cell(c[I.ds])).trim(),bultos:0};out.push(o)}
+  if(dem&&!o.demandas.includes(dem)){o.demandas.push(dem);o.bultos+=Number(cell(c[I.bu]))||0}});
  return out;
 }
 async function leerTomadas(){
@@ -402,27 +445,32 @@ async function leerTomadas(){
   const ix=idx(tb);
   const I={fe:ix('FECHAOPERACION',0),ho:ix('HORA',1),no:ix('NOMBRE',3),tr:ix('TRANSPORTE',4),co:ix('CORTE',5),de:ix('DEMANDA',6),dn:ix('DN',7),dl:ix('DEALER',8),bd:ix('BULTOSDOC',9),bf:ix('BULTOSFISICOS',10)};
   const hoy=hoyKey(),mis=[];
-  (tb.rows||[]).forEach(r=>{const c=r.c||[],tr=norm(cell(c[I.tr])),dem=norm(cell(c[I.de])),nom=String(cell(c[I.no])),hora=String(cell(c[I.ho],true)).slice(0,5);
-   m[tr+'|'+dem]={nombre:nom,hora};
-   if(tr===ses.tr&&nom===ses.nombre&&dayOf(c[I.fe])===hoy)mis.push({dem,dn:norm(cell(c[I.dn])),dealer:String(cell(c[I.dl])).trim(),corte:String(cell(c[I.co])),bultos:Number(cell(c[I.bd]))||0,fis:Number(cell(c[I.bf]))||0,hora});
+  const M={};
+  (tb.rows||[]).forEach(r=>{const c=r.c||[],tr=norm(cell(c[I.tr])),dems=String(cell(c[I.de])).split(/[,\s]+/).map(norm).filter(Boolean),dn=norm(cell(c[I.dn])).replace(/^'/,'')||dems[0],nom=String(cell(c[I.no])),hora=String(cell(c[I.ho],true)).slice(0,5);
+   if(!dn)return;
+   m[tr+'|'+dn]={nombre:nom,hora};dems.forEach(d=>m[tr+'|'+d]=m[tr+'|'+d]||{nombre:nom,hora});
+   if(tr===ses.tr&&nom===ses.nombre&&dayOf(c[I.fe])===hoy){
+    const o=M[dn]=M[dn]||{dem:dn,dn,demandas:[],dealer:String(cell(c[I.dl])).trim(),corte:String(cell(c[I.co])),bultos:0,fis:0,hora};
+    dems.forEach(d=>{if(!o.demandas.includes(d))o.demandas.push(d)});o.bultos+=Number(cell(c[I.bd]))||0;o.fis+=Number(cell(c[I.bf]))||0}
   });
-  misReg=mis;
+  misReg=Object.values(M);
   return m;
  }catch(e){return {}}
 }
 async function leerDocs(){
  try{const tb=await leerTab(DOC_TABS[ses.tr],DOC_OLD,'FOLIO'),s=new Set();
-  if(!tb){docsServ=[];return s}
+  if(!tb){docsTodos=[];return s}
   const ix=idx(tb),I={fo:ix('FOLIO',0),fe:ix('FECHA',1),ho:ix('HORA',2),us:ix('USUARIO',3),no:ix('NOMBRE',4),tr:ix('TRANSPORTE',5),ds:ix('DESTINO',6),dm:ix('DEMANDAS',7),bu:ix('BULTOS',8),ti:ix('TIPO',9),
-   l:ix('LARGOCM',11),a:ix('ANCHOCM',12),h:ix('ALTOCM',13),p:ix('PESOKG',14),va:ix('VALOR',22),se:ix('SEGURO',23),gu:ix('GUIA',24),sv:ix('SERVICIO',25)};
-  const F={},hoy=hoyKey();
+   l:ix('LARGOCM',11),a:ix('ANCHOCM',12),h:ix('ALTOCM',13),p:ix('PESOKG',14),va:ix('VALOR',22),se:ix('SEGURO',23),gu:ix('GUIA',24),sv:ix('SERVICIO',25),es:ix('ESTATUS',26),su:ix('SUPERVISOR',27),ci:ix('CIERRE',28),dns:ix('DNS',29)};
+  const F={},lista=s=>String(s||'').split(/[,\s]+/).map(norm).filter(Boolean);
   (tb.rows||[]).forEach(r=>{const c=r.c||[];if(norm(cell(c[I.tr]))!==ses.tr)return;
-   const dms=String(cell(c[I.dm])).split(/[,\s]+/).map(norm).filter(Boolean);dms.forEach(d=>s.add(d));
-   if(String(cell(c[I.no]))!==ses.nombre||dayOf(c[I.fe])!==hoy)return;
-   const fo=String(cell(c[I.fo]));const d=F[fo]=F[fo]||{folio:fo,destino:String(cell(c[I.ds])),demandas:dms,bultos:Number(cell(c[I.bu]))||0,hora:String(cell(c[I.ho],true)).slice(0,5),
-    valor:String(cell(c[I.va],true)||''),seguro:String(cell(c[I.se])||''),guia:String(cell(c[I.gu])||''),ltl:String(cell(c[I.sv])||''),lineas:[]};
+   const fo=String(cell(c[I.fo]));if(!fo)return;
+   const d=F[fo]=F[fo]||{folio:fo,usuario:String(cell(c[I.us])),nombre:String(cell(c[I.no])),dia:dayOf(c[I.fe]),fecha:String(cell(c[I.fe],true)),destino:String(cell(c[I.ds])),
+    demandas:lista(cell(c[I.dm])),dnsCol:lista(cell(c[I.dns])),bultos:Number(cell(c[I.bu]))||0,hora:String(cell(c[I.ho],true)).slice(0,5),
+    valor:String(cell(c[I.va],true)||''),seguro:String(cell(c[I.se])||''),guia:String(cell(c[I.gu])||''),ltl:String(cell(c[I.sv])||''),
+    estatus:norm(cell(c[I.es]))||(String(cell(c[I.va])||'')?'COMPLETO':'PENDIENTE'),supervisor:String(cell(c[I.su])||''),cierre:String(cell(c[I.ci],true)||''),lineas:[]};
    d.lineas.push({t:norm(cell(c[I.ti])),l:Number(raw(c[I.l]))||0,a:Number(raw(c[I.a]))||0,h:Number(raw(c[I.h]))||0,p:Number(raw(c[I.p]))||0})});
-  docsServ=Object.values(F);
+  docsTodos=Object.values(F);
   return s;
  }catch(e){return docSet}
 }
@@ -438,11 +486,11 @@ $('lf').addEventListener('submit',async e=>{
   const L=tb.cols.map(c=>norm(c.label));
   // Si la pestaña "Acceso Recepcion" no existe, Google regresa otra hoja: validar directo con el servidor
   if(!(L.includes('USUARIO')&&L.includes('NOMBRE')&&L.includes('TRANSPORTE'))||L.includes('FECHA')){await loginServidor(u,pin);return}
-  const I={u:ix('USUARIO',0),n:ix('NOMBRE',1),t:ix('TRANSPORTE',2)};
+  const I={u:ix('USUARIO',0),n:ix('NOMBRE',1),t:ix('TRANSPORTE',2),r:ix('ROLL',ix('ROL',-1))};
   const row=(tb.rows||[]).map(r=>r.c||[]).find(c=>norm(cell(c[I.u]))===norm(u));
   if(!row)throw new Error('Usuario no encontrado');
   const tr=norm(cell(row[I.t]));if(!TABS[tr])throw new Error('El usuario no tiene transporte Almex o Ternor');
-  ses={usuario:u,nombre:String(cell(row[I.n])||u),tr,token:null};pinPend=pin;$('lp').value='';
+  ses={usuario:u,nombre:String(cell(row[I.n])||u),tr,rol:I.r>=0?norm(cell(row[I.r]))||'OPERADOR':'OPERADOR',token:null};pinPend=pin;$('lp').value='';
   startApp();verificarPin();
  }catch(err){$('lm').textContent=err.message;$('lb').disabled=false;$('lb').textContent='Entrar'}
 });
@@ -450,7 +498,7 @@ async function loginServidor(u,pin){
  $('lb').textContent='Validando… puede tardar unos segundos';
  const r=await api({action:'login',usuario:u,pin},120000);
  if(!r.ok)throw new Error(r.error||'No se pudo entrar');
- ses={token:r.token,usuario:r.usuario,nombre:r.nombre,tr:r.tr,exp:r.exp};LS.set('recep_ses',ses);
+ ses={token:r.token,usuario:r.usuario,nombre:r.nombre,tr:r.tr,rol:r.rol||'OPERADOR',exp:r.exp};LS.set('recep_ses',ses);
  $('lp').value='';$('lb').disabled=false;$('lb').textContent='Entrar';startApp();
 }
 async function verificarPin(){
@@ -458,7 +506,7 @@ async function verificarPin(){
  try{const r=await api({action:'login',usuario:ses.usuario,pin:pinPend},180000);
   if(!ses)return;
   if(!r.ok){pinPend=null;const m=r.error||'PIN incorrecto';ses=null;cola=[];LS.del('recep_ses');showLogin(m);return}
-  ses.token=r.token;ses.exp=r.exp;pinPend=null;LS.set('recep_ses',ses);
+  ses.token=r.token;ses.exp=r.exp;if(r.rol)ses.rol=r.rol;aplicarRol();pinPend=null;LS.set('recep_ses',ses);
   $('st').textContent='Acceso verificado · '+hhmm();enviar();
  }catch(err){setTimeout(verificarPin,10000)}
 }
@@ -473,15 +521,16 @@ function startApp(){
  cola=LS.get(colaKey(),[]);hechas=LS.get(colaKey()+'_ok',{});misLocal=LS.get(colaKey()+'_mis',{});docCola=LS.get(colaKey()+'_doc',[]);docHist=LS.get(colaKey()+'_dochist',[]);
  asig=LS.get(colaKey()+'_asig',{});quitCola=LS.get(colaKey()+'_quit',[]);
  for(const k in misLocal)if(!cola.some(c=>c.dem===k)&&!hechas[k])delete misLocal[k];LS.set(colaKey()+'_mis',misLocal);
- vista('lev');load();enviar();enviarDoc();enviarQuitar();
+ aplicarRol();supCola=LS.get(colaKey()+'_sup',[]);
+ vista('lev');load();enviar();enviarDoc();enviarQuitar();enviarSup();
 }
 async function load(){
  $('dot').className='dot';$('st').textContent='Cargando órdenes…';
- try{const [o,t,d]=await Promise.all([leerOrdenes(),leerTomadas(),leerDocs()]);orders=o;taken=t;docSet=d;
+ try{const [o,t]=await Promise.all([leerOrdenes(),leerTomadas(),leerDocs()]);orders=o;taken=t;mapearDocs();
   for(const k in sel){const o=orders.find(x=>x.dem===k);if(!o||estado(o))delete sel[k]}
   $('dot').className='dot on';$('st').textContent='Actualizado '+hhmm()+(cola.length?` · ${cola.length} por guardar`:'');
  }catch(err){$('dot').className='dot err';$('st').textContent=err.message}
- draw();drawMis();
+ draw();drawMis();drawSup();
 }
 function estado(o){
  if(!o)return null;const k=ses.tr+'|'+o.dem;
@@ -502,7 +551,7 @@ function draw(){
  grupos=[];
  const fila=o=>{const t=estado(o),s=sel[o.dem];
    return `<div class="ord ${t?'tak'+(t.mio?' mine':''):(s?'sel':'')}" id="o_${esc(o.dem)}" data-d="${esc(o.dem)}">
-   <div><div class="d">${esc(o.dem)}</div><div class="s">DN <em>${esc(o.dn)}</em></div></div>
+   <div><div class="d">DN ${esc(o.dem)}</div><div class="s">${(o.demandas||[]).length>1?'Demandas':'Demanda'} <em>${esc((o.demandas||[]).join(', '))}</em></div></div>
    <div class="act"><div class="doc"><b>${o.bultos}</b><small>doc</small></div>
    ${t?`<span class="tag">${t.mio?(t.pend?'Tú ⏳':'Tú ✓'):esc(t.nombre)} ${esc(t.hora||'')}</span>`:
    `${s?`<input type="number" inputmode="numeric" min="0" aria-label="Bultos físicos de ${esc(o.dem)}" data-f="${esc(o.dem)}" value="${esc(s.fis)}" placeholder="${o.bultos}">`:''}
@@ -537,7 +586,7 @@ $('list').addEventListener('click',e=>{
 $('list').addEventListener('input',e=>{const f=e.target.dataset.f;if(f&&sel[f])sel[f].fis=e.target.value});
 $('f').addEventListener('submit',e=>{
  e.preventDefault();const q=norm($('q').value),msg=$('msg');if(!q)return;
- const m=orders.filter(o=>o.dem===q||o.dn===q);
+ const m=orders.filter(o=>o.dem===q||o.dn===q||(o.demandas||[]).includes(q));
  if(!m.length){msg.className='msg bad';msg.textContent=`${q} no está en la lista de hoy de ${trName(ses.tr)}.`}
  else{const libres=m.filter(o=>!estado(o));
   if(!libres.length){const t=estado(m[0]);msg.className='msg bad';msg.textContent=`${q} ya la levantó ${t.mio?'tú':t.nombre}.`}
@@ -557,7 +606,7 @@ $('mok').onclick=()=>{
  // Se marca al instante y se guarda en segundo plano
  const h=hhmm();
  Object.keys(sel).forEach(k=>{const o=orders.find(x=>x.dem===k);if(!cola.find(c=>c.dem===k))cola.push({dem:k,fis:sel[k].fis,hora:h});
-  if(o)misLocal[k]={dem:k,dn:o.dn,dealer:o.dealer,corte:o.corte,bultos:o.bultos,fis:sel[k].fis===''?o.bultos:Number(sel[k].fis),hora:h}});
+  if(o)misLocal[k]={dem:k,dn:o.dn,demandas:o.demandas,dealer:o.dealer,corte:o.corte,bultos:o.bultos,fis:sel[k].fis===''?o.bultos:Number(sel[k].fis),hora:h}});
  sel={};LS.set(colaKey(),cola);LS.set(colaKey()+'_mis',misLocal);$('md').classList.remove('on');
  $('msg').className='msg good';$('msg').textContent='Listo. Se están guardando en segundo plano, puedes seguir trabajando.';
  draw();enviar();
@@ -583,11 +632,23 @@ async function enviar(){
  }
 }
 
+/* ---------- Documentos: todo se maneja por DN ---------- */
+const llaves=d=>d.dns&&d.dns.length?d.dns:d.demandas;
+function mapearDocs(){
+ const dem2dn={};[...orders,...misReg,...Object.values(misLocal)].forEach(o=>(o.demandas||[]).forEach(x=>dem2dn[x]=o.dem));
+ const s=new Set(),hoy=hoyKey();
+ docsTodos.forEach(d=>{d.dns=d.dnsCol.length?d.dnsCol:[...new Set(d.demandas.map(x=>dem2dn[x]||x))];d.dns.forEach(x=>s.add(x));d.demandas.forEach(x=>s.add(x))});
+ docSet=s;docsServ=docsTodos.filter(d=>d.nombre===ses.nombre&&d.dia===hoy);
+}
+
+const esSup=()=>ses&&ses.rol==='SUPERVISOR';
+function aplicarRol(){$('tabSup').hidden=!esSup();document.querySelector('.tabs').classList.toggle('t3',esSup());$('dSup').hidden=!esSup();$('dSupNota').hidden=esSup()}
+
 /* ---------- Vistas ---------- */
 function vista(v){
- $('vLev').hidden=v!=='lev';$('vMis').hidden=v!=='mis';$('vDoc').hidden=v!=='doc';
- document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-pressed',t.dataset.v===v||(v==='doc'&&t.dataset.v==='mis')));
- if(v==='mis')drawMis();window.scrollTo({top:0});
+ $('vLev').hidden=v!=='lev';$('vMis').hidden=v!=='mis';$('vDoc').hidden=v!=='doc';$('vSup').hidden=v!=='sup';$('vSupDoc').hidden=v!=='supdoc';
+ document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-pressed',t.dataset.v===v||(v==='doc'&&t.dataset.v==='mis')||(v==='supdoc'&&t.dataset.v==='sup')));
+ if(v==='mis')drawMis();if(v==='sup')drawSup();window.scrollTo({top:0});
 }
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>vista(t.dataset.v));
 
@@ -596,8 +657,8 @@ function misOrdenes(){
  const m={};
  misReg.forEach(o=>m[o.dem]=o);
  Object.values(misLocal).forEach(o=>{if(!m[o.dem])m[o.dem]={...o,pend:!!cola.find(c=>c.dem===o.dem)}});
- const docLocal=new Set(docCola.flatMap(d=>d.demandas)),liberadas=new Set();
- docCola.filter(d=>d.edit).forEach(d=>{const s=docsServ.find(x=>x.folio===d.folio);if(s)s.demandas.filter(x=>!d.demandas.includes(x)).forEach(x=>liberadas.add(x))});
+ const docLocal=new Set(docCola.flatMap(llaves)),liberadas=new Set();
+ docCola.filter(d=>d.edit).forEach(d=>{const s=docsServ.find(x=>x.folio===d.folio);if(s)llaves(s).filter(x=>!llaves(d).includes(x)).forEach(x=>liberadas.add(x))});
  return Object.values(m).filter(o=>(!docSet.has(o.dem)||liberadas.has(o.dem))&&!docLocal.has(o.dem)&&!quitCola.includes(o.dem));
 }
 function gruposMis(){
@@ -614,12 +675,12 @@ function drawMis(){
  $('mis').innerHTML=misG.length?misG.map((g,i)=>{
   const b=g.o.reduce((a,o)=>a+(o.fis||o.bultos),0),cortes=[...new Set(g.o.map(o=>o.corte))].sort((a,b)=>(parseFloat(a)||99)-(parseFloat(b)||99));
   return `<section class="mcard"><div class="dh"><div><b>${esc(g.n)}</b><span>${g.o.length} ${g.o.length>1?'órdenes':'orden'} · ${b} bulto${b===1?'':'s'} · Corte${cortes.length>1?'s':''} ${esc(cortes.join(', '))}</span></div></div>
-   ${g.o.map(o=>`<div class="mrow"><div><b>${esc(o.dem)}</b><br><small>DN ${esc(o.dn)} · Corte ${esc(o.corte)}</small>${asig[o.dem]&&asig[o.dem]!==o.dealer?`<br><span class="movida">Viene de ${esc(o.dealer||'sin dealer')}</span> <button class="undo" type="button" data-undo="${esc(o.dem)}">↩ Regresar a ${esc(o.dealer||'su dealer')}</button>`:`<br><button class="undo quit" type="button" data-quit="${esc(o.dem)}">${confirmQ===o.dem?'¿Seguro? Toca otra vez para quitarla':'✕ Quitar (vuelve a Levantar)'}</button>`}</div><span>${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}${o.pend?' · <span class="pend">guardando</span>':''}<br><small>${esc(o.hora||'')}</small></span></div>`).join('')}
+   ${g.o.map(o=>`<div class="mrow"><div><b>DN ${esc(o.dem)}</b><br><small>${esc((o.demandas||[]).join(', '))} · Corte ${esc(o.corte)}</small>${asig[o.dem]&&asig[o.dem]!==o.dealer?`<br><span class="movida">Viene de ${esc(o.dealer||'sin dealer')}</span> <button class="undo" type="button" data-undo="${esc(o.dem)}">↩ Regresar a ${esc(o.dealer||'su dealer')}</button>`:`<br><button class="undo quit" type="button" data-quit="${esc(o.dem)}">${confirmQ===o.dem?'¿Seguro? Toca otra vez para quitarla':'✕ Quitar (vuelve a Levantar)'}</button>`}</div><span>${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}${o.pend?' · <span class="pend">guardando</span>':''}<br><small>${esc(o.hora||'')}</small></span></div>`).join('')}
    <div class="mfoot"><button class="madd" type="button" data-add-ord="${i}">+ Añadir orden de la lista</button><button class="btn" type="button" data-doc="${i}">Documentar ${esc(g.n)}</button></div></section>`}).join('')
   :`<div class="empty"><b>Nada pendiente por documentar</b>Lo que levantes en la pestaña Levantar aparecerá aquí, agrupado por dealer.</div>`;
  const H=docsHoy();
  $('docHechos').innerHTML=H.length?`<div class="panel" style="margin-top:14px"><h2 class="h2">Documentado hoy</h2>${H.map(d=>{const t=d.lineas.filter(x=>x.t==='TARIMA').length,kg=+d.lineas.reduce((a,x)=>a+(+x.p||0),0).toFixed(2),pend=docCola.some(x=>x.folio===d.folio);
-  return `<div class="dhecho"><div>✓ <b>${esc(d.destino)}</b> · ${d.demandas.length} ${d.demandas.length>1?'órdenes':'orden'} · ${t} tarima${t===1?'':'s'} · ${kg} kg · ${esc(d.hora||'')}${pend?' · guardando…':''}</div><button class="undo" type="button" data-edit="${esc(d.folio)}">✎ Editar documentación</button></div>`}).join('')}</div>`:'';
+  return `<div class="dhecho"><div>✓ <b>${esc(d.destino)}</b> · ${llaves(d).length} DN${llaves(d).length>1?'s':''}${d.estatus==='COMPLETO'?' · cerrada por '+esc(d.supervisor):''} · ${t} tarima${t===1?'':'s'} · ${kg} kg · ${esc(d.hora||'')}${pend?' · guardando…':''}</div><button class="undo" type="button" data-edit="${esc(d.folio)}">✎ Editar documentación</button></div>`}).join('')}</div>`:'';
 }
 function docsHoy(){
  const M={};docsServ.forEach(d=>M[d.folio]=d);
@@ -627,10 +688,10 @@ function docsHoy(){
  return Object.values(M).sort((a,b)=>String(b.hora).localeCompare(String(a.hora)));
 }
 function infoOrden(dem){
- return misReg.find(o=>o.dem===dem)||misLocal[dem]||orders.find(o=>o.dem===dem)||{dem,dn:'',corte:'',bultos:0,dealer:''};
+ return misReg.find(o=>o.dem===dem)||misLocal[dem]||orders.find(o=>o.dem===dem)||{dem,dn:dem,demandas:[],corte:'',bultos:0,dealer:''};
 }
 $('docHechos').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;
- const d=docsHoy().find(x=>x.folio===b.dataset.edit);if(d)abrirDoc({n:d.destino,o:d.demandas.map(infoOrden)},d)});
+ const d=docsHoy().find(x=>x.folio===b.dataset.edit);if(d)abrirDoc({n:d.destino,o:llaves(d).map(infoOrden)},d)});
 $('mis').addEventListener('click',e=>{
  const b=e.target.closest('[data-doc]');if(b)return abrirDoc(misG[+b.dataset.doc]);
  const a=e.target.closest('[data-add-ord]');if(a)return abrirAnadir(misG[+a.dataset.addOrd]);
@@ -668,11 +729,11 @@ function abrirAnadir(g,modo){
  $('maQ').value='';drawAnadir();$('ma').classList.add('on');setTimeout(()=>$('maQ').focus(),50);
 }
 function drawAnadir(){
- const q=norm($('maQ').value),ok=o=>!q||norm(o.dem).includes(q)||norm(o.dn).includes(q)||norm(o.dealer).includes(q);
+ const q=norm($('maQ').value),ok=o=>!q||norm(o.dem).includes(q)||(o.demandas||[]).some(x=>x.includes(q))||norm(o.dealer).includes(q);
  const enGrupo=new Set(maGrupo.o.map(o=>o.dem));
  const mias=misOrdenes().filter(o=>!enGrupo.has(o.dem)&&ok(o)),lib=orders.filter(o=>!estado(o)&&ok(o));
  const porDealer=(L,src)=>{const D={};L.forEach(o=>{const n=(src==='mia'?(asig[o.dem]||o.dealer):o.dealer)||'Sin dealer';(D[n]=D[n]||[]).push(o)});
-  return Object.keys(D).sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'})).map(n=>`<div class="dg">${esc(n)}</div>`+D[n].map(o=>`<label><input type="checkbox" data-src="${src}" value="${esc(o.dem)}"><span><b>${esc(o.dem)}</b> · ${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}<br><small>DN ${esc(o.dn)} · Corte ${esc(o.corte)}</small></span></label>`).join('')).join('')};
+  return Object.keys(D).sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'})).map(n=>`<div class="dg">${esc(n)}</div>`+D[n].map(o=>`<label><input type="checkbox" data-src="${src}" value="${esc(o.dem)}"><span><b>DN ${esc(o.dem)}</b> · ${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}<br><small>${esc((o.demandas||[]).join(', '))} · Corte ${esc(o.corte)}</small></span></label>`).join('')).join('')};
  $('maL').innerHTML=(mias.length?`<h4>Tus órdenes levantadas de otros dealers</h4>${porDealer(mias,'mia')}`:'')+
   (lib.length?`<h4>Por levantar (se levantan al añadirlas)</h4>${porDealer(lib,'lista')}`:'')||'<p class="meta">No hay más órdenes disponibles.</p>';
 }
@@ -682,7 +743,7 @@ $('maOk').onclick=()=>{
  const ch=[...$('maL').querySelectorAll('input:checked')];if(!ch.length){$('ma').classList.remove('on');return}
  const h2=hhmm();let nuevas=0;
  ch.forEach(c=>{const dem=c.value;asig[dem]=maGrupo.n;
-  if(c.dataset.src==='lista'){const o=orders.find(x=>x.dem===dem);if(o&&!estado(o)){cola.push({dem,fis:'',hora:h2});misLocal[dem]={dem,dn:o.dn,dealer:o.dealer,corte:o.corte,bultos:o.bultos,fis:o.bultos,hora:h2};nuevas++}}
+  if(c.dataset.src==='lista'){const o=orders.find(x=>x.dem===dem);if(o&&!estado(o)){cola.push({dem,fis:'',hora:h2});misLocal[dem]={dem,dn:o.dn,demandas:o.demandas,dealer:o.dealer,corte:o.corte,bultos:o.bultos,fis:o.bultos,hora:h2};nuevas++}}
   if(maModo==='doc'&&!docDealer.o.some(o=>o.dem===dem))docDealer.o.push(infoOrden(dem))});
  if(maModo==='doc')drawDocOrds();
  LS.set(colaKey()+'_asig',asig);LS.set(colaKey(),cola);LS.set(colaKey()+'_mis',misLocal);
@@ -701,7 +762,7 @@ function abrirDoc(g,prev){
 function drawDocOrds(){
  const g=docDealer,b=g.o.reduce((a,o)=>a+(o.fis||o.bultos),0);
  $('dOrdS').textContent=`Órdenes incluidas: ${g.o.length} · ${b} bulto${b===1?'':'s'}`;
- $('dOrd').innerHTML=g.o.map(o=>`<div class="mrow"><div><b>${esc(o.dem)}</b><br><small>DN ${esc(o.dn)}${o.corte?' · Corte '+esc(o.corte):''}</small></div><span>${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}<br><button class="undo quit" type="button" data-dq="${esc(o.dem)}" ${g.o.length<2?'disabled':''}>✕ Quitar</button></span></div>`).join('');
+ $('dOrd').innerHTML=g.o.map(o=>`<div class="mrow"><div><b>DN ${esc(o.dem)}</b><br><small>${esc((o.demandas||[]).join(', '))}${o.corte?' · Corte '+esc(o.corte):''}</small></div><span>${o.fis||o.bultos} bulto${(o.fis||o.bultos)===1?'':'s'}<br><button class="undo quit" type="button" data-dq="${esc(o.dem)}" ${g.o.length<2?'disabled':''}>✕ Quitar</button></span></div>`).join('');
 }
 $('dOrd').addEventListener('click',e=>{const b=e.target.closest('[data-dq]');if(!b||docDealer.o.length<2)return;docDealer.o=docDealer.o.filter(o=>o.dem!==b.dataset.dq);drawDocOrds()});
 $('dAdd').onclick=()=>abrirAnadir(docDealer,'doc');
@@ -746,9 +807,9 @@ $('vDoc').addEventListener('submit',e=>{
  if(incompletas.length){const x=incompletas[0];msg.textContent=`Completa largo, ancho, alto y peso en ${x.t.t} línea ${x.i+1}, o bórrala.`;return}
  const T=totales();if(!T.piezas){msg.textContent='Captura al menos una tarima, caja, huacal o jaula.';return}
  const d=new Date(),folio=editFolio||`${ses.usuario}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
- const doc={folio,destino:docDealer.n,demandas:docDealer.o.map(o=>o.dem),bultos:docDealer.o.reduce((a,o)=>a+(o.fis||o.bultos),0),
+ const doc={folio,destino:docDealer.n,dns:docDealer.o.map(o=>o.dem),demandas:[...new Set(docDealer.o.flatMap(o=>o.demandas&&o.demandas.length?o.demandas:[o.dem]))],bultos:docDealer.o.reduce((a,o)=>a+(o.fis||o.bultos),0),
   lineas:TIPOS.flatMap(t=>lineas[t.k].filter(llena).map((r,i)=>({t:t.k,n:i+1,l:numv(r.l),a:numv(r.a),h:numv(r.h),p:numv(r.p)}))),
-  valor:$('dVal').value.trim(),seguro:$('dSeg').value.trim(),guia:$('dGui').value.trim(),ltl:$('dLtl').value,edit:!!editFolio||!!docsServ.find(x=>x.folio===folio),hora:hhmm()};
+  edit:!!editFolio||!!docsServ.find(x=>x.folio===folio),hora:hhmm()};
  docCola=docCola.filter(x=>x.folio!==folio);docCola.push(doc);editFolio=null;
  LS.set(colaKey()+'_doc',docCola);LS.set(colaKey()+'_dochist',docHist);
  vista('mis');$('st2').textContent='Documentación guardándose en segundo plano…';enviarDoc();
@@ -759,12 +820,59 @@ async function enviarDoc(){
  enviandoDoc=true;const d=docCola[0];
  try{const r=await api({action:'documentar',token:ses.token,doc:d},120000);
   if(!r.ok){if(r.auth){enviandoDoc=false;LS.del('recep_ses');ses=null;showLogin(r.error);return}throw new Error(r.error)}
-  docCola=docCola.filter(x=>x.folio!==d.folio);LS.set(colaKey()+'_doc',docCola);d.demandas.forEach(x=>docSet.add(x));
+  docCola=docCola.filter(x=>x.folio!==d.folio);LS.set(colaKey()+'_doc',docCola);llaves(d).forEach(x=>docSet.add(x));
   enviandoDoc=false;if(docCola.length)enviarDoc();else load();
  }catch(err){enviandoDoc=false;$('st2').textContent=`Documentación por guardar · reintentando en 20 s (${err.message})`;setTimeout(enviarDoc,20000)}
 }
+/* ---------- Supervisor: cierre de carátulas ---------- */
+function drawSup(){
+ if(!esSup())return;
+ const L=docsTodos.map(d=>{const p=supCola.find(x=>x.folio===d.folio);return p?{...d,estatus:'COMPLETO',supervisor:ses.nombre,pend:true}:d});
+ const pend=L.filter(d=>d.estatus!=='COMPLETO').sort((a,b)=>(a.dia+a.hora).localeCompare(b.dia+b.hora));
+ const hoy=hoyKey(),hechas=L.filter(d=>d.estatus==='COMPLETO'&&(d.pend||String(d.cierre).includes(new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'}))));
+ $('kSup').textContent=pend.length;
+ $('dot3').className='dot '+(supCola.length?'err':'on');$('st3').textContent=supCola.length?`${supCola.length} cierre(s) guardándose…`:'Actualizado '+hhmm();
+ const card=(d,btn)=>{const t=d.lineas.filter(x=>x.t==='TARIMA').length,kg=+d.lineas.reduce((a,x)=>a+x.p,0).toFixed(2);
+  return `<div class="scard"><div><b>${esc(d.destino)}</b><small>${esc(d.nombre)} · ${esc(d.fecha.split(' ')[0])} ${esc(d.hora)} · ${llaves(d).length} DN · ${t} tarima${t===1?'':'s'} · ${kg} kg</small></div>${btn}</div>`};
+ $('supL').innerHTML=(pend.length?pend.map(d=>card(d,`<button class="btn go" type="button" data-sup="${esc(d.folio)}">Completar</button>`)).join(''):`<div class="empty"><b>Nada por completar</b>Cuando un operador documente una carátula aparecerá aquí.</div>`)+
+  (hechas.length?`<div class="panel" style="margin-top:14px"><h2 class="h2">Cerradas hoy</h2>${hechas.map(d=>card(d,`<span class="ok-tag">${d.pend?'Guardando…':'✓ '+esc(d.supervisor)}</span>`)).join('')}</div>`:'');
+}
+$('supL').addEventListener('click',e=>{const b=e.target.closest('[data-sup]');if(b)abrirSup(b.dataset.sup)});
+function abrirSup(folio){
+ const d=docsTodos.find(x=>x.folio===folio);if(!d)return;supFolio=folio;
+ const T={t:0,c:0,h:0,j:0};d.lineas.forEach(x=>{if(x.t==='TARIMA')T.t++;else if(x.t==='CAJA')T.c++;else if(x.t==='HUACAL')T.h++;else if(x.t==='JAULA')T.j++});
+ const kg=+d.lineas.reduce((a,x)=>a+x.p,0).toFixed(2),m3=+d.lineas.reduce((a,x)=>a+x.l*x.a*x.h/1e6,0).toFixed(3);
+ $('sTr').textContent=trName(ses.tr);$('sNom').textContent=d.nombre;$('sFec').textContent=d.fecha.split(' ')[0]+' '+d.hora;$('sDes').textContent=d.destino;$('sDns').textContent=llaves(d).join(', ');
+ const pl=(n,s,p)=>`<div><b>${n}</b><span>${n===1?s:p}</span></div>`;
+ $('sTot').innerHTML=pl(T.t,'tarima','tarimas')+`<div><b>${kg}</b><span>kg totales</span></div><div><b>${m3}</b><span>m³ totales</span></div>`+pl(T.c,'caja','cajas')+pl(T.h,'huacal','huacales')+pl(T.j,'jaula','jaulas');
+ const nom={TARIMA:'Tarima',CAJA:'Caja',HUACAL:'Huacal',JAULA:'Jaula'},cnt={};
+ $('sLin').innerHTML=d.lineas.map(x=>{cnt[x.t]=(cnt[x.t]||0)+1;return `<div class="slin"><span>${nom[x.t]||x.t} ${cnt[x.t]}</span><span>${x.l}×${x.a}×${x.h} cm · ${x.p} kg</span></div>`}).join('');
+ $('sVal').value=d.valor;$('sSeg').value=d.seguro;$('sGui').value=d.guia;$('sLtl').value=d.ltl;$('sMsg').textContent='';
+ vista('supdoc');
+}
+$('sBack').onclick=()=>vista('sup');
+$('vSupDoc').addEventListener('submit',e=>{
+ e.preventDefault();
+ if(!$('sVal').value.trim()||!$('sGui').value.trim()){$('sMsg').className='msg bad';$('sMsg').textContent='Captura al menos el valor y la guía.';return}
+ supCola=supCola.filter(x=>x.folio!==supFolio);
+ supCola.push({folio:supFolio,valor:$('sVal').value.trim(),seguro:$('sSeg').value.trim(),guia:$('sGui').value.trim(),ltl:$('sLtl').value});
+ LS.set(colaKey()+'_sup',supCola);vista('sup');enviarSup();
+});
+async function enviarSup(){
+ if(enviandoSup||!supCola.length||!ses)return;
+ if(!ses.token){setTimeout(enviarSup,5000);return}
+ enviandoSup=true;const d=supCola[0];
+ try{const r=await api({action:'completar',token:ses.token,datos:d},120000);
+  if(!r.ok){if(r.auth){enviandoSup=false;LS.del('recep_ses');ses=null;showLogin(r.error);return}
+   if(/supervisor|folio/i.test(r.error||'')){supCola=supCola.filter(x=>x.folio!==d.folio);LS.set(colaKey()+'_sup',supCola);$('st3').textContent='No se pudo cerrar: '+r.error;enviandoSup=false;return}
+   throw new Error(r.error)}
+  supCola=supCola.filter(x=>x.folio!==d.folio);LS.set(colaKey()+'_sup',supCola);
+  enviandoSup=false;if(supCola.length)enviarSup();else load();
+ }catch(err){enviandoSup=false;$('st3').textContent='Cierres por guardar · reintentando en 20 s';setTimeout(enviarSup,20000)}
+}
+
 $('reload').onclick=()=>ses&&load();
-setInterval(()=>{if(ses&&!$('app').hidden&&!document.hidden&&$('vDoc').hidden)load()},60000);
+setInterval(()=>{if(ses&&!$('app').hidden&&!document.hidden&&$('vDoc').hidden&&$('vSupDoc').hidden)load()},60000);
 if(ses)startApp();else showLogin();
 }
 </script>
